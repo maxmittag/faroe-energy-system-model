@@ -89,8 +89,8 @@ function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::S
     N_p = 80.88e3            # EUR per MW per station   (converter, grows with size)
     N_0 = 28.38e6            # EUR per station          (converter, FIXED)
     n_stations = 2           # interconnector: one converter station at each end
-    # Price level: the 2011-16 parameters x cable_scale (setting, default 1.6, group decision: one price scenario).
-    # Own calibration: Celtic Interconnector actual / formula about 1.7, Shetland HVDC Link about 1.6-1.9; 1.6 = lower end.
+    # Price level: the 2016 parameters x cable_scale (setting, default 1.2832 = CPI increase 2016-2026 of 28.32 %,
+    # group decision 29.11.2026; no extra project mark-up, the 25 % mark-up of Härtel et al. Eq. 7 is already in).
     cable_scale = cfg.cable_scale
     cable_lifetime = 40      # years (own assumption)
     cable_om = 0.01          # O&M per year, share of the investment (own assumption; was 2.5 % cable / 1.5 % converter)
@@ -99,7 +99,8 @@ function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::S
     inv_var_x = B_lp * cable_km + n_stations * N_p                  # EUR per MW, per-MW terms of Eq. 2 + 3
     fix_x = cable_scale * inv_fix_x * (af_x + cable_om)             # EUR per year, if a cable is built
     var_x = cable_scale * inv_var_x * (af_x + cable_om)             # EUR per MW and year
-    # Iceland 450 km: fix_x 39.7 M EUR/yr, var_x 65,357 EUR/MW/yr -> 100 MW = 46.2 M EUR/yr (old linear DEA cost: 16.8)
+    # Iceland 450 km, scale 1.2832: fix_x 31.8 M EUR/yr, var_x 52,416 EUR/MW/yr -> 100 MW = 37.1 M EUR/yr
+    # (scale 1.6: 39.7 / 65,357 / 46.2; old linear DEA cost: 16.8)
 
     # --- cable losses (port of Lukas' PR "Cable: losses (3.5 %) and realistic cost") ---
     # Only (1 - loss) of the imported energy arrives; the Faroes pay for all of it (pi_t x F_IS_FO).

@@ -60,10 +60,11 @@ sensitivity on PV cost would be worth adding before the report.
 
 ## Price year of the other costs (not changed here)
 
-- **Cable (Härtel et al. 2017 x 1.6).** The factor 1.6 was calibrated on real projects (Celtic Interconnector,
-  Shetland HVDC), so the cable is in roughly 2023 prices, not EUR2020. With the DEA index (2023 = 0.973, 2020 = 0.856,
-  ratio 1.137), the EUR2020-consistent factor is 1.6 / 1.137 = **1.41**. The default stays 1.6 (group decision);
-  the 1.41 run is in `results/sens_cable_scale_1.41_eur2020/`.
+- **Cable (Härtel et al. 2017 x 1.2832).** Since 29.11.2026 (group decision) the default is the CPI increase
+  2016-2026 (28.32 %) on the 2016 parameters, no extra mark-up; the cable is therefore in 2026 prices, not EUR2020
+  (limitation, see model.md). Earlier default: x 1.6, calibrated on real projects (Celtic Interconnector, Shetland
+  HVDC), roughly 2023 prices; EUR2020-consistent 1.6 / 1.137 = 1.41, run in `results/sens_cable_scale_1.41_eur2020/`.
+  The sections below were computed with the earlier default 1.6.
 - **Import prices** (Elma, Elexon) are nominal 2025/26 market prices. Not deflated.
 
 ## Pumped hydro caveat

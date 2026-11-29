@@ -9,8 +9,10 @@ Checks (must be ~0): `check_cost_sum_err_EUR`, `check_balance_err_max_MW`, `chec
 
 ## Top-level summary files
 
-`summary_*.csv` in this folder use 3.5 % cable losses, Härtel cable cost x 1.6 and the C3S wind profile for new
-wind (`wind_profile=c3s`, the default before 27.11.2026).
+`summary_*.csv` in this folder use the current defaults of `src/config.jl` (run 29.11.2026): 3.5 % cable losses,
+Härtel cable cost x 1.2832 (CPI 2016-2026), power-curve wind for new wind, DEA 2030 costs (EUR2020).
+2030: no cable 44.5; Iceland size chosen 41.6 (49.2 MW); Scotland size chosen 49.3 (37.9 MW) M EUR/yr.
+The subfolders below were run with earlier defaults (cable x 1.6 unless stated).
 
 ## DEA costs in one price year (EUR2020), 2030 sets
 

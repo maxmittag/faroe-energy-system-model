@@ -24,6 +24,18 @@ All settings and their defaults (cable losses 3.5 %, output folder) are in
 Results are written to `results/` (one row per case: cost, new capacities, imports, cost split and checks).
 Sets: `is_2030`, `gb_2030`, `is_today`, `gb_today` (`is` = Iceland, `gb` = Scotland).
 
+## Main results (2030, default settings)
+
+Extra system cost per year of an oil-free Faroese grid (`results/summary_2030.csv`):
+
+- No cable: 44.5 M EUR/yr (new wind 156 MW, PV 249 MW, battery 712 MWh, pumped hydro 40 MW, 45 % curtailed).
+- Cable to Iceland, size chosen by the model: 41.6 M EUR/yr (49.2 MW cable, 290 GWh imported, 9 MW new wind).
+- Cable to Scotland, size chosen by the model: 49.3 M EUR/yr (37.9 MW cable).
+
+So with the default cable cost the Iceland cable is about 2.9 M EUR/yr cheaper than no cable. This depends on the
+cable price factor: with the earlier factor 1.6 no cable was cheapest (Iceland 50.1). See the limitations in
+[docs/model.md](docs/model.md#limitations).
+
 ## Structure
 
 ```
@@ -70,8 +82,8 @@ downloaded; it is not needed.
 - Wind, solar, battery and pumped hydro costs from the current Danish Energy Agency technology catalogues
   (el/DH v0019, storage v0011), year 2030, all in EUR2020; 5 % discount rate. Old vs new values, price years and
   caveats: [docs/cost_data.md](docs/cost_data.md).
-- Cable 450 km to Iceland, 400 km to Scotland; cost = fixed part + part per MW (Härtel et al., 2017, x 1.6);
-  3.5 % losses. Cable outages are not modelled (limitation, see docs/model.md).
+- Cable 450 km to Iceland, 400 km to Scotland; cost = fixed part + part per MW (Härtel et al., 2017, 2016 prices
+  incl. their 25 % mark-up, x 1.2832 = CPI increase 2016-2026, group decision 29.11.2026); 3.5 % losses. Cable outages are not modelled (limitation, see docs/model.md).
 
 The full list with sources is in [docs/model.md](docs/model.md).
 

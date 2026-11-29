@@ -35,13 +35,14 @@ with $ann_p = OC_p \cdot \frac{r(1+r)^{n_p}}{(1+r)^{n_p}-1} + fom_p$ and $r$ = 5
 
 **Cable cost** (Härtel et al. 2017, Eq. 2-3, average parameter set; port of Lukas' PR "Cable: losses (3.5 %) and
 realistic cost", 27.11.2026), with $l$ the cable length
-in km, two converter stations, $s$ = 1.6 price-level factor, $af$ the 40-year annuity factor and 1 % O&M per year:
+in km, two converter stations, $s$ = 1.2832 price-level factor (CPI increase 2016-2026, see A22), $af$ the 40-year
+annuity factor and 1 % O&M per year:
 
 $$fix_x = s\,(af + 0.01)\,\big(B_l\, l + B_0 + 2 N_0\big), \qquad var_x = s\,(af + 0.01)\,\big(B_{lp}\, l + 2 N_p\big)$$
 
 $B_{lp}$ = 970 EUR/MW/km, $B_l$ = 0.68 M EUR/km, $B_0$ = 0.70 M EUR, $N_p$ = 80,880 EUR/MW per station, $N_0$ = 28.38 M EUR
-per station. Iceland (450 km): $fix_x$ = 39.7 M EUR/yr, $var_x$ = 65,357 EUR/MW/yr, so 100 MW cost 46.2 M EUR/yr
-(Scotland 400 km: 42.0). **Build or not** is answered by comparing a cable run with the no-cable run; this gives the
+per station (2016 prices; they already include the paper's 25 % mark-up on contracted cost, Eq. 7). Iceland
+(450 km): $fix_x$ = 31.8 M EUR/yr, $var_x$ = 52,416 EUR/MW/yr, so 100 MW cost 37.1 M EUR/yr (Scotland 400 km: 33.7). **Build or not** is answered by comparing a cable run with the no-cable run; this gives the
 same answer as a 0/1 variable but keeps the model an LP. The size chosen by the model answers "if we build, which size?".
 
 **Energy balance in FO** (reader 6.4; its dual is the Faroese price):
@@ -77,7 +78,7 @@ and realistic cost" (27.11.2026).
 | Setting | Default | Meaning |
 |---|---|---|
 | `cable_loss` | 0.035 | share of the imported energy lost in cable and converters (only $1-loss$ arrives, all is paid) |
-| `cable_scale` | 1.6 | price-level factor on the Härtel cable cost (1.6 = lower end of Celtic / Shetland calibration; 1.0 = unscaled formula) |
+| `cable_scale` | 1.2832 | price-level factor on the Härtel cable cost: CPI increase 2016-2026 of 28.32 % (group decision 29.11.2026). 1.0 = unscaled formula; 1.6 = earlier default (Celtic / Shetland calibration) |
 | `wind_profile` | `power_curve` | profile of NEW wind: `power_curve` = ERA5 wind speed x Vestas V117 power curve x (1 - 12 %), capacity factor 0.41 (column `ava_wind_pc`); `c3s` = Copernicus C3S, 0.64 (column `ava_wind`, used for all results before 27.11.2026) |
 | `existing_wind_profile` | `sev` | profile of the EXISTING 61.55 MW: `sev` = SEV output / installed capacity (0.27); `power_curve` = same profile as new wind |
 | `results_dir` | `results` | output folder |
@@ -127,7 +128,7 @@ Type: **F** = fact from a source, **G** = group decision, **A** = own assumption
 | A19 | Battery cost | 84 k EUR2020/MW + 195 k EUR2020/MWh, fixed O&M 8,091 EUR/MW/yr, 20 yr, round trip 91 % (AC) | DEA storage v0011, sheet 180, 2030 | F |
 | A20 | Pumped hydro option | 4.25 M EUR/MW, fixed O&M 8,507 EUR/MW/yr, 50 yr, round trip 75 %; max 40 MW turbine, pump 1.75 x turbine, 20 h | DEA storage v0011, sheet 160 (header EUR2020, note C: 2011 level); SEV Mýruverkið II | F |
 | A21 | Storage discharge cost | 1 EUR/MWh | course model | F |
-| A22 | Cable cost | fixed part + part per MW (see above), price level x 1.6 (about 2023 prices; EUR2020-consistent: x 1.41, see [cost_data.md](cost_data.md)), 40 yr, O&M 1 %/yr | Härtel et al. (2017), Table 1; x 1.6 own calibration to Celtic Interconnector (EIB 20180149) and Shetland HVDC Link (Shetland News 31.10.2023); O&M own assumption | F + A |
+| A22 | Cable cost | fixed part + part per MW (see above), 2016 parameters x 1.2832 (CPI increase 2016-2026 of 28.32 %, so 2026 prices); the 25 % mark-up from contracted to total project cost is already in the parameters (Härtel et al. 2017, Eq. 7), no further mark-up; 40 yr, O&M 1 %/yr | Härtel et al. (2017), Table 1 and Eq. 7; CPI factor and "no extra mark-up" = group decision 29.11.2026 (Lukas), replaces the earlier factor 1.6; O&M own assumption | F + G |
 | A23 | Cable length | Iceland 450 km, Scotland 400 km | NAEN (2016), p. 9 and Table 1 | F |
 | A24 | Discount rate | 5 % real | common value | A |
 | A25 | Existing plants are sunk | cost = additional yearly cost of the oil-free system | reader 7.2 | A |
@@ -135,7 +136,7 @@ Type: **F** = fact from a source, **G** = group decision, **A** = own assumption
 | A26b | Cable outages | not modelled: the cable is always available | group decision 27.11.2026 | G |
 | A27 | Curtailment free; perfect foresight over the year | | course model | F |
 | A28 | No grid inside the Faroes, no frequency or inertia | | course model | F |
-| A29 | One price year for technology costs | wind, PV, battery, pumped hydro in EUR2020 (PV converted from EUR2025 with the DEA index, x 0.856); cable (x 1.6, about 2023) and import prices (nominal 2025/26) are NOT deflated | DEA el/DH v0019, storage v0011; [cost_data.md](cost_data.md) | A |
+| A29 | One price year for technology costs | wind, PV, battery, pumped hydro in EUR2020 (PV converted from EUR2025 with the DEA index, x 0.856); cable (CPI to 2026 prices, x 1.2832) and import prices (nominal 2025/26) are NOT deflated | DEA el/DH v0019, storage v0011; [cost_data.md](cost_data.md) | A |
 | A30 | GB price | Elexon Market Index (APXMIDP) x 1.16 EUR/GBP | Elexon | A |
 
 ## Limitations
@@ -146,7 +147,19 @@ Type: **F** = fact from a source, **G** = group decision, **A** = own assumption
 - **Wind availability.** Existing farms use curtailed SEV output (0.27), new wind an uncurtailed power-curve profile
   (0.41; C3S gives 0.64). Both levels are uncertain; the gap drives how much new wind is built. The 12 % loss factor
   and the single ERA5 point are own assumptions; real parks (~0.40-0.45 after curtailment) suggest 0.41 is not too high.
-- **Cable cost** uses one literature formula and one price factor (1.6) calibrated on only two, much larger links.
+- **Cable cost: one assumption decides the headline.** With the default (Härtel et al. 2017 x CPI 1.2832) the
+  Iceland cable is cheaper than no cable (41.6 vs 44.5 M EUR/yr, 2030). With the earlier factor 1.6 it was not
+  (Iceland, size chosen by the model, 50.1 vs no cable 44.5); with 1.41 it was 45.0. Break-even factor: about 1.39
+  (`results/break_even/`). Only the 25 % mark-up already in the source is used, no project-specific mark-up.
+- **Price-year mismatch.** The DEA technology costs are EUR2020, the cable cost is CPI-adjusted to 2026 prices. This
+  slightly disadvantages the cable.
+- **CPI is a general inflation index**, not a cable or HVDC cost index. Subsea cable prices rose faster than general
+  inflation in recent years, so the cable cost here is likely a lower bound.
+- **2017 parameter set, not the 2023 update.** Vrana & Härtel (2023, EEM, DOI 10.1109/EEM58374.2023.10161832, open
+  access) give a new parameter set (IQEF, 2023 prices, different overhead method: owner's CAPEX = contracted cost
+  x about 1.21). It is not used, because the group decision (CPI 2016-2026, 25 % mark-up) refers to the 2017
+  parameters. Rough check: IQEF gives about 235 M EUR (2023 prices) for a 100 MW, 450 km link, against 543 M EUR
+  (2026 prices) here, so the 2023 set would make the cable clearly cheaper still.
 - **Cable outages are not modelled** (group decision): the cable is always available and no backup plant is costed. A
   single subsea cable can fail for weeks (average repair about 60 days, ENTSO-E/Europacable), so the cable cases
   are optimistic on security of supply.
