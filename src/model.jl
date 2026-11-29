@@ -97,8 +97,12 @@ function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::S
     af_x = annuity_factor(cable_lifetime, interest_rate)
     inv_fix_x = (B_l * cable_km + B_0) + n_stations * N_0           # EUR, fixed terms of Eq. 2 + 3
     inv_var_x = B_lp * cable_km + n_stations * N_p                  # EUR per MW, per-MW terms of Eq. 2 + 3
-    fix_x = cable_scale * inv_fix_x * (af_x + cable_om)             # EUR per year, if a cable is built
-    var_x = cable_scale * inv_var_x * (af_x + cable_om)             # EUR per MW and year
+    # Additional Landsnet operating fees (Using ISK -> Euro avg of 143.94 and USD -> Euro of 1.1616)
+    # Additional per MWh landnet fees have been added to the hourly ELMA rates in the objective function.
+    landsnet_fix_delivery = 71290*1.1616                                     # EUR per year if ,cable is built
+    landsnet_var_capacity = 41527*1.1616                                     # EUR per MW and year
+    fix_x = cable_scale * inv_fix_x * (af_x + cable_om) + landsnet_fix_delivery             # EUR per year, if a cable is built
+    var_x = cable_scale * inv_var_x * (af_x + cable_om) + landsnet_var_capacity             # EUR per MW and year
     # Iceland 450 km, scale 1.2832: fix_x 31.8 M EUR/yr, var_x 52,416 EUR/MW/yr -> 100 MW = 37.1 M EUR/yr
     # (scale 1.6: 39.7 / 65,357 / 46.2; old linear DEA cost: 16.8)
 
@@ -164,6 +168,9 @@ function solve_model(d, ntc; endo = false, cap = 1000.0, no_export = true)
     # answer as a 0/1 variable (MILP), but the model stays an LP and the hourly duals (prices) stay valid.
     build = (endo || ntc > 0) ? 1.0 : 0.0
 
+    # Landsnet per MWh charges (Using ISK -> Euro avg of 143.94 and USD -> Euro of 1.1616)
+    landsnet_mwh_fees = 2.1/1.1616 + (107.45+106.05)/143.94
+
     # cable size as investment variable (like CAP_G): ntc becomes NTC.
     # Read it as "IF a cable is built, which size?": only var_x depends on the size.
     if endo
@@ -176,7 +183,7 @@ function solve_model(d, ntc; endo = false, cap = 1000.0, no_export = true)
         sum(vc[disp] * G[disp, t] for disp in DISP, t in T) * d.dispatch_scale
         + sum(d.ic_generation_cap[p] * CAP_G[p] for p in INV)
         + sum(d.ic_storage_cap[s] * CAP_L[s] for s in S)
-        + sum(d.pi_import[t] * (F_IS_FO[t] - F_FO_IS[t]) for t in T) * d.dispatch_scale
+        + sum((d.pi_import[t] + landsnet_mwh_fees) * (F_IS_FO[t] - F_FO_IS[t]) for t in T) * d.dispatch_scale
         + d.var_x * ntc          # cable: part per MW (Härtel et al. 2017)
         + d.fix_x * build        # cable: fixed part (route + two converter stations), paid once if a cable exists
     )
