@@ -158,7 +158,7 @@ Type: **F** = fact from a source, **G** = group decision, **A** = own assumption
 - **2017 parameter set, not the 2023 update.** Vrana & Härtel (2023, EEM, DOI 10.1109/EEM58374.2023.10161832, open
   access) give a new parameter set (IQEF, 2023 prices, different overhead method: owner's CAPEX = contracted cost
   x about 1.21). It is not used, because the group decision (CPI 2016-2026, 25 % mark-up) refers to the 2017
-  parameters. Rough check: IQEF gives about 235 M EUR (2023 prices) for a 100 MW, 450 km link, against 543 M EUR
+  parameters. Rough check: IQEF gives about 230 M EUR (2023 prices) for a 100 MW, 450 km link, against 543 M EUR
   (2026 prices) here, so the 2023 set would make the cable clearly cheaper still.
 - **Cable outages are not modelled** (group decision): the cable is always available and no backup plant is costed. A
   single subsea cable can fail for weeks (average repair about 60 days, ENTSO-E/Europacable), so the cable cases
