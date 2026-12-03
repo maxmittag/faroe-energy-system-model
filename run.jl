@@ -38,7 +38,7 @@ end
 
 function run_set(key)
     tag, demand_case, input, km = SETS[key]
-    d = load_inputs(input; cable_km = km, existing_ava_file = EXISTING_AVA_FILE, cfg = CFG)
+    d = load_inputs(input; cable_km = km, existing_ava_file = EXISTING_AVA_FILE, cfg = CFG, is_iceland = (tag == "is"))
     counterpart = tag == "is" ? "Iceland" : "Scotland"
     println("\n== $key: $counterpart, $demand_case demand ($input), cable $km km, fix_x ",
         round(d.fix_x / 1e6, digits = 2), " MEUR/yr + var_x ", round(d.var_x), " EUR/MW/yr, demand ",

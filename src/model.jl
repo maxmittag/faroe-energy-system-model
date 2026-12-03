@@ -22,14 +22,16 @@ annuity_factor(n, r) = r * (1 + r)^n / (((1 + r)^n) - 1)              # reader 7
 successor(arr, x) = (x == length(arr)) ? 1 : x + 1                     # cyclic year: last hour -> first hour
 
 """
-    load_inputs(input_file; cable_km, existing_ava_file, cfg)
+    load_inputs(input_file; cable_km, existing_ava_file, cfg, is_iceland = occursin("iceland", lowercase(input_file)))
 
 Reads one hourly input file (data/processed/input_<year>_<counterpart>.csv), the technology table and
 the availability for the EXISTING wind farms, and computes all parameters of the model.
 `cable_km` sets the cable length (Iceland 450 km, Scotland 400 km); `cfg` holds the
-settings (see src/config.jl), here the cable losses.
+settings (see src/config.jl), here the cable losses; `is_iceland` controls whether
+Iceland-specific Landsnet fees are applied.
 """
-function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::String, cfg)
+function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::String, cfg,
+                     is_iceland::Bool = occursin("iceland", lowercase(input_file)))
     time_series = CSV.read(joinpath(DATA_DIR, input_file), DataFrame)
     # Existing wind (and PV) capacity uses the availability in `existing_ava_file`. With
     # base_sev_elma.csv this is SEV output / installed capacity (current group setting). Which wind
@@ -97,10 +99,10 @@ function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::S
     af_x = annuity_factor(cable_lifetime, interest_rate)
     inv_fix_x = (B_l * cable_km + B_0) + n_stations * N_0           # EUR, fixed terms of Eq. 2 + 3
     inv_var_x = B_lp * cable_km + n_stations * N_p                  # EUR per MW, per-MW terms of Eq. 2 + 3
-    # Additional Landsnet operating fees (Using ISK -> Euro avg of 143.94 and USD -> Euro of 1.1616)
-    # Additional per MWh landnet fees have been added to the hourly ELMA rates in the objective function.
-    landsnet_fix_delivery = 71290*1.1616                                     # EUR per year if ,cable is built
-    landsnet_var_capacity = 41527*1.1616                                     # EUR per MW and year
+    # Additional Landsnet operating fees (Iceland scenarios only; ISK -> EUR avg 143.94, USD -> EUR 1.1616)
+    # Additional per MWh Landsnet fees are added to the hourly ELMA rates in the objective function.
+    landsnet_fix_delivery = is_iceland ? 71290 * 1.1616 : 0.0                # EUR per year if cable is built
+    landsnet_var_capacity = is_iceland ? 41527 * 1.1616 : 0.0                # EUR per MW and year
     fix_x = cable_scale * inv_fix_x * (af_x + cable_om) + landsnet_fix_delivery             # EUR per year, if a cable is built
     var_x = cable_scale * inv_var_x * (af_x + cable_om) + landsnet_var_capacity             # EUR per MW and year
     # Iceland 450 km, scale 1.2832: fix_x 31.8 M EUR/yr, var_x 52,416 EUR/MW/yr -> 100 MW = 37.1 M EUR/yr
@@ -116,7 +118,7 @@ function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::S
         # pumped hydro site Mýruverkið II (SEV): 70 MW pump / 40 MW turbine, 20 h at full turbine power
         phs_pump_ratio = 1.75, phs_hours = 20.0, phs_cap_max = 40.0,
         cable_km = cable_km, cable_scale = cable_scale, fix_x = fix_x, var_x = var_x,
-        cable_loss = cfg.cable_loss,
+        cable_loss = cfg.cable_loss, is_iceland = is_iceland,
         demand = time_series[:, :demand] |> Vector,                           # d_t, MW
         wind_profile = cfg.wind_profile, existing_wind_profile = cfg.existing_wind_profile,
         availability = Dict("wind" => ava_wind_new, "pv" => time_series[:, :ava_pv]),
@@ -168,8 +170,8 @@ function solve_model(d, ntc; endo = false, cap = 1000.0, no_export = true)
     # answer as a 0/1 variable (MILP), but the model stays an LP and the hourly duals (prices) stay valid.
     build = (endo || ntc > 0) ? 1.0 : 0.0
 
-    # Landsnet per MWh charges (Using ISK -> Euro avg of 143.94 and USD -> Euro of 1.1616)
-    landsnet_mwh_fees = 2.1/1.1616 + (107.45+106.05)/143.94
+    # Landsnet per MWh charges (Iceland scenarios only; ISK -> EUR avg 143.94, USD -> EUR 1.1616)
+    landsnet_mwh_fees = d.is_iceland ? (2.1 / 1.1616 + (107.45 + 106.05) / 143.94) : 0.0
 
     # cable size as investment variable (like CAP_G): ntc becomes NTC.
     # Read it as "IF a cable is built, which size?": only var_x depends on the size.

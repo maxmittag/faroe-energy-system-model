@@ -31,14 +31,16 @@ rows = DataFrame()
 for key in todo
     counterpart, input, km, cap = BE_SETS[key]
     cfg_at(s) = merge(CFG0, (cable_scale = s,))
-    d0 = load_inputs(input; cable_km = km, existing_ava_file = EXISTING_AVA_FILE, cfg = CFG0)
+    d0 = load_inputs(input; cable_km = km, existing_ava_file = EXISTING_AVA_FILE, cfg = CFG0,
+                     is_iceland = (counterpart == "Iceland"))
     base = report("base_no_cable", solve_model(d0, 0.0), d0, 0.0; counterpart = "none", case_type = "base",
                   demand_case = "2030")
     c_base = base.cost_MEUR[1]
     println("\n== $key: no cable $(round(c_base, digits = 3)) MEUR/yr"); flush(stdout)
     s = CFG0.cable_scale
     for it in 1:8
-        d = load_inputs(input; cable_km = km, existing_ava_file = EXISTING_AVA_FILE, cfg = cfg_at(s))
+        d = load_inputs(input; cable_km = km, existing_ava_file = EXISTING_AVA_FILE, cfg = cfg_at(s),
+                        is_iceland = (counterpart == "Iceland"))
         r = report("$(key)_variable_scale_$(round(s, digits = 4))", solve_model(d, 0.0; endo = true, cap = cap), d,
                    0.0; counterpart = counterpart, case_type = "variable", demand_case = "2030", cap = cap)
         c, c_cab = r.cost_MEUR[1], r.c_cable_MEUR[1]
