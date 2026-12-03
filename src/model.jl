@@ -101,8 +101,8 @@ function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::S
     inv_var_x = B_lp * cable_km + n_stations * N_p                  # EUR per MW, per-MW terms of Eq. 2 + 3
     # Additional Landsnet operating fees (Iceland scenarios only; ISK -> EUR avg 143.94, USD -> EUR 1.1616)
     # Additional per MWh Landsnet fees are added to the hourly ELMA rates in the objective function.
-    landsnet_fix_delivery = is_iceland ? 71290 * 1.1616 : 0.0                # EUR per year if cable is built
-    landsnet_var_capacity = is_iceland ? 41527 * 1.1616 : 0.0                # EUR per MW and year
+    landsnet_fix_delivery = is_iceland ? 71290 / 1.1616 : 0.0                # EUR per year if cable is built
+    landsnet_var_capacity = is_iceland ? 41527 / 1.1616 : 0.0                # EUR per MW and year
     fix_x = cable_scale * inv_fix_x * (af_x + cable_om) + landsnet_fix_delivery             # EUR per year, if a cable is built
     var_x = cable_scale * inv_var_x * (af_x + cable_om) + landsnet_var_capacity             # EUR per MW and year
     # Iceland 450 km, scale 1.2832: fix_x 31.8 M EUR/yr, var_x 52,416 EUR/MW/yr -> 100 MW = 37.1 M EUR/yr
