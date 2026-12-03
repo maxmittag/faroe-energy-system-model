@@ -46,14 +46,15 @@ function run_set(key)
     println("   cable loss ", round(100 * d.cable_loss, digits = 2), " %"); flush(stdout)
     rc(label; kw...) = run_case(d, label; demand_case = demand_case, merge((counterpart = counterpart,), kw)...)
     rows = DataFrame()
+    fixed_ntcs = 5.0:5.0:100.0
     if tag == "is"
         rows = vcat(rows, rc("base_no_cable"; ntc = 0.0, counterpart = "none", case_type = "base"), cols = :union)
-        for n in [25.0, 50.0, 100.0]
+        for n in fixed_ntcs
             rows = vcat(rows, rc("is_fixed_$(Int(n))"; ntc = n), cols = :union)
         end
         rows = vcat(rows, rc("is_variable_cap1000"; endo = true, cap = 1000.0, case_type = "variable"), cols = :union)
     else
-        for n in [25.0, 50.0, 100.0]
+        for n in fixed_ntcs
             rows = vcat(rows, rc("gb_fixed_$(Int(n))"; ntc = n), cols = :union)
         end
         r500 = rc("gb_variable_cap500"; endo = true, cap = 500.0, case_type = "variable")
