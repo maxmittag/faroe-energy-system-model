@@ -8,28 +8,37 @@ Agency (DEA) *Technology Data* catalogues in `data/raw/dea/` (official files, un
 | `technology_data_for_el_and_dh - 0019.xlsx` | Generation of electricity and district heating | 0019 | EUR2020; sheets 22x, 40x, 41x, 45x, 47x in EUR2025 |
 | `technology_datasheet_for_energy_storage - 0011.xlsx` | Energy storage | 0011 | EUR2020; sheets 141a/b, 142 in EUR2025 |
 
-Rule: **year 2030, central estimate (`ctrl`), all costs in EUR2020.** The script reads every number twice (from the
-datasheet and from the catalogue's flat table `alldata_long` / `alldata_flat`) and stops if they differ, or if the
-price year of a row is not the expected one.
+Rule: **year 2030, central estimate (`ctrl`).** The script reads every number twice (from the datasheet and from the
+catalogue's flat table `alldata_long` / `alldata_flat`) and stops if they differ, or if the price year of a row is not
+the expected one. It writes all costs in EUR2020.
+
+**Current price basis: EUR2025** (group update 29.11.2026, commits de409b6, ded50c7, dfa1f95, results rerun in
+0f9d79e). The committed `technologies.csv` was converted by hand after step 6: wind, battery and pumped hydro =
+EUR2020 value x 1.1705; PV = the DEA EUR2025 value as published (0.5562 M EUR/MW, fixed O&M 9,880). The `source`
+column of `technologies.csv` still names the EUR2020 sheets; the numbers are EUR2025. Re-running step 6 would
+overwrite the file with the EUR2020 values.
 
 ```
 python pipeline/6_technologies_from_dea.py     # prints every value it reads, writes technologies.csv (byte-identical on re-run)
 ```
 
-## Values (2030, EUR2020)
+## Values used in the model (2030, EUR2025)
 
 | Technology | DEA sheet | Investment | Fixed O&M | Lifetime | Efficiency | Annual cost in the model (5 %) |
 |---|---|---|---|---|---|---|
-| Onshore wind | el/DH `20 Onshore turbines` | 1.147 M EUR/MW | 16,663 EUR/MW/yr | 30 yr | - | 91,254 EUR/MW/yr |
-| Solar PV, utility | el/DH `22 Utility-scale PV` | 0.476 M EUR/MW (AC) | 8,457 EUR/MW/yr | 40 yr | - | 36,205 EUR/MW/yr |
-| Li-ion battery | storage `180 Lithium Ion Battery` | 84 k EUR/MW + 195 k EUR/MWh | 8,091 EUR/MW/yr | 20 yr | 91 % round trip (AC) | 14,831 EUR/MW/yr + 15,647 EUR/MWh/yr |
-| Pumped hydro | storage `160 Pumped hydro storage` | 4.254 M EUR/MW (turbine) | 8,507 EUR/MW/yr | 50 yr | 75 % round trip | 241,506 EUR/MW/yr |
+| Onshore wind | el/DH `20 Onshore turbines` | 1.342 M EUR/MW | 19,504 EUR/MW/yr | 30 yr | - | 106,812 EUR/MW/yr |
+| Solar PV, utility | el/DH `22 Utility-scale PV` | 0.556 M EUR/MW (AC) | 9,880 EUR/MW/yr | 40 yr | - | 42,296 EUR/MW/yr |
+| Li-ion battery | storage `180 Lithium Ion Battery` | 98 k EUR/MW + 228 k EUR/MWh | 9,471 EUR/MW/yr | 20 yr | 91 % round trip (AC) | 17,360 EUR/MW/yr + 18,315 EUR/MWh/yr |
+| Pumped hydro | storage `160 Pumped hydro storage` | 4.979 M EUR/MW (turbine) | 9,958 EUR/MW/yr | 50 yr | 75 % round trip | 282,682 EUR/MW/yr |
 
-How the DEA rows map onto the model columns:
+The EUR2020 values of step 6 (before the update): wind 1.147 M EUR/MW, FOM 16,663; PV 0.476 M EUR/MW, FOM 8,457;
+battery 84 k EUR/MW + 195 k EUR/MWh, FOM 8,091; pumped hydro 4.254 M EUR/MW, FOM 8,507.
 
-- **PV** is the only sheet in EUR2025. Converted with the DEA's own index from note N of sheet 22
+How the DEA rows map onto the model columns (step 6, EUR2020):
+
+- **PV** is the only sheet in EUR2025. Step 6 converts it with the DEA's own index from note N of sheet 22
   (FM nettoprisindeks: 2020 = 0.856, 2025 = 1.000): 0.5562 M EUR2025 x 0.856 = 0.4761 M EUR2020; fixed O&M 9,880 x 0.856.
-  Per MW AC (the model's PV profile is per MW of capacity; DEA DC/AC = 1.3).
+  The model now uses the EUR2025 value directly. Per MW AC (the model's PV profile is per MW of capacity; DEA DC/AC = 1.3).
 - **Battery.** DEA splits the investment into a power component (0.084 M EUR/MW), an energy component (0.065 M EUR/MWh)
   and other project costs (0.13 M EUR/MWh, note M: "roughly correlate with the system size"). The model has one MW cost
   (charge = discharge, one inverter) and one MWh cost: MW = power component, MWh = energy + other. Check in the script:
@@ -44,7 +53,7 @@ How the DEA rows map onto the model columns:
 - Unchanged, not DEA: oil and hydro (existing, SEV plant list), hydro reservoir (Ea Energy Analyses 2018), existing
   capacities.
 
-## What changed (old `technologies.csv` -> new)
+## What changed (old `technologies.csv` -> DEA EUR2020, step 6; history, before the EUR2025 update)
 
 | Technology | Old | New | Annual cost per MW (5 %) |
 |---|---|---|---|
@@ -61,8 +70,8 @@ sensitivity on PV cost would be worth adding before the report.
 ## Price year of the other costs (not changed here)
 
 - **Cable (Härtel et al. 2017 x 1.2832).** Since 29.11.2026 (group decision) the default is the CPI increase
-  2016-2026 (28.32 %) on the 2016 parameters, no extra mark-up; the cable is therefore in 2026 prices, not EUR2020
-  (limitation, see model.md). Earlier default: x 1.6, calibrated on real projects (Celtic Interconnector, Shetland
+  2016-2026 (28.32 %) on the 2016 parameters, no extra mark-up; the cable is therefore in 2026 prices, close to the
+  EUR2025 technology costs (see model.md). Earlier default: x 1.6, calibrated on real projects (Celtic Interconnector, Shetland
   HVDC), roughly 2023 prices; EUR2020-consistent 1.6 / 1.137 = 1.41, run in `results/sens_cable_scale_1.41_eur2020/`.
   The sections below were computed with the earlier default 1.6.
 - **Import prices** (Elma, Elexon) are nominal 2025/26 market prices. Not deflated.
@@ -73,9 +82,10 @@ The storage file header says EUR2020, but sheet 160 note C says the numbers are 
 "from price level 2002 to 2011" (factor 1.2306), and the values are identical for 2015-2050. So in reality this is
 about a 2011 price level, labelled EUR2020 by the DEA. Used as published.
 
-## 2030 results with the new costs (defaults: power-curve wind, cable x 1.6, 3.5 % losses)
+## 2030 results with the DEA EUR2020 costs (history: power-curve wind, cable x 1.6, 3.5 % losses)
 
-M EUR per year; full tables in `results/dea_eur2020/` (old costs: `results/wind_pc/`).
+Current results (EUR2025 costs, cable x 1.2832, Landsnet fees): see `results/README.md`. The tables below are kept as
+the record of the EUR2020 step. M EUR per year; full tables in `results/dea_eur2020/` (old costs: `results/wind_pc/`).
 
 | Case | Old costs | New costs (EUR2020) | New costs, cable x 1.41 |
 |---|---|---|---|
@@ -93,12 +103,14 @@ M EUR per year; full tables in `results/dea_eur2020/` (old costs: `results/wind_
 ## Break-even cable price factor
 
 `julia --project=. break_even.jl` searches the `cable_scale` at which the cheapest cable case (size chosen by the
-model) costs as much as the no-cable system (44.53 M EUR/yr). Result: `results/break_even/break_even_cable_scale.csv`.
+model) costs as much as the no-cable system. Result: `results/break_even/break_even_cable_scale.csv`.
+Current values (EUR2025 costs, Landsnet fees, no cable 52.10 M EUR/yr): **Iceland 1.57 (48 MW), Scotland 1.33
+(42 MW)**. The rest of this section is the analysis with the EUR2020 costs (no cable 44.53 M EUR/yr):
 
-| Neighbour | Break-even `cable_scale` | Cable size at break-even |
+| Neighbour | Break-even `cable_scale` (EUR2020 costs) | Cable size at break-even |
 |---|---|---|
-| Iceland | **1.39** | 49 MW |
-| Scotland | **1.08** | 39 MW |
+| Iceland | 1.39 | 49 MW |
+| Scotland | 1.08 | 39 MW |
 
 Compared with real projects (calibration of the 1.6, roughly 2023 prices, converted to EUR2020 with / 1.137):
 Celtic Interconnector about 1.7 -> 1.50, Shetland HVDC Link 1.6-1.9 -> 1.41-1.67.
