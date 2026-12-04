@@ -1,7 +1,5 @@
-# =============================================================================
-#  Result table for one solved case: capacities, energy flows, cost split and checks.
-#  Every number in results/*.csv comes from here.
-# =============================================================================
+# Result row for one solved case: capacities, energy, cost split and checks.
+# All numbers in results/*.csv come from this function.
 
 function report(label, m, d, solve_s; counterpart, case_type, demand_case, ntc_fixed = NaN, cap = NaN)
     T, DISP, NONDISP, S, INV = d.T, d.DISP, d.NONDISP, d.S, d.INV
@@ -22,16 +20,16 @@ function report(label, m, d, solve_s; counterpart, case_type, demand_case, ntc_f
     imp = [value(F_IS_FO[t]) for t in T]; ex = [value(F_FO_IS[t]) for t in T]
     avail = sum(value(feed_in[n, t]) for n in NONDISP, t in T)
     cu = sum(value(CU[t]) for t in T)
-    # checks
+    # energy balance error per hour (should be about 0)
     bal = [sum(value(G[g, t]) for g in DISP) + sum(value(feed_in[n, t]) for n in NONDISP) + d.bio[t] -
            sum(value(D_stor[s, t]) for s in S) - value(CU[t]) + (1 - d.cable_loss) * imp[t] - ex[t] - d.demand[t] for t in T]
     oil_max = maximum(value(G["oil", t]) for t in T)
-    # cost components (EUR per year), must add up to the objective
+    # cost split in EUR per year, adds up to the objective (Iceland: minus the Landsnet fee per MWh)
     c_inv_gen = sum(d.ic_generation_cap[p] * value(CAP_G[p]) for p in INV)
     c_inv_sto = sum(d.ic_storage_cap[s] * value(CAP_L[s]) for s in S)
     c_var = sum(d.vc[g] * value(G[g, t]) for g in DISP, t in T) * d.dispatch_scale
     c_trade = sum(d.pi_import[t] * (imp[t] - ex[t]) for t in T) * d.dispatch_scale
-    c_cable_fix = (endo || ntc_val > 0) ? d.fix_x : 0.0                 # same rule as `build` in model.jl
+    c_cable_fix = (endo || ntc_val > 0) ? d.fix_x : 0.0                 # same rule as build in model.jl
     c_cable_var = d.var_x * ntc_val
     c_cable = c_cable_fix + c_cable_var
     obj = objective_value(m)

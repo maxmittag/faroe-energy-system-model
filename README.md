@@ -1,96 +1,62 @@
-# Faroe Islands without oil: local build-out or an import cable?
+# Faroe Islands without oil: build locally or import over a cable?
 
-Group project in the CBS course *Energy System Economics and Modelling* (2026).
+Group project for the CBS course Energy System Economics and Modelling (fall 2026):
+Antonia Leuhusen, Connor Medeiros, Lukas Huber, Max Mittag.
 
-A linear capacity expansion model in Julia/JuMP for the Faroese main grid. It asks what it costs per year to run the
-grid for one full year **without oil**, and how an **import cable to Iceland** (or Scotland) changes the new wind,
-solar and storage that has to be built. Brownfield capacity expansion (course reader ch. 7) with a two-zone transport
-model for the cable (reader ch. 6.4), one year in hourly steps (Oct 2025 to Sep 2026).
+The model asks what it costs per year to run the Faroese main grid without oil, and whether a cable to Iceland
+or Scotland is cheaper than building more wind, solar and storage on the islands. It is a linear capacity
+expansion model in Julia/JuMP (reader ch. 7) with a two-zone transport model for the cable (reader ch. 6.4),
+for one year in hourly steps (Oct 2025 to Sep 2026).
 
-## Run it
+## How to run
 
-Needs [Julia](https://julialang.org/downloads) 1.10 or newer (tested with 1.13.1). All data is included.
-
-```
-julia --project=. -e "using Pkg; Pkg.instantiate()"   # once: installs the pinned packages (JuMP, HiGHS, CSV, DataFrames)
-julia --project=. run.jl                              # all scenarios, about 20-25 min
-julia --project=. run.jl is_2030                      # only the main set (Iceland, 2030 demand), about 5 min
-julia --project=. run.jl is_2030 cable_loss=0               # change settings (key=value)
-```
-
-All settings and their defaults (cable losses 3.5 %, output folder) are in
-`src/config.jl`; see [docs/model.md](docs/model.md#settings).
-
-Results are written to `results/` (one row per case: cost, new capacities, imports, cost split and checks).
-Sets: `is_2030`, `gb_2030`, `is_today`, `gb_today` (`is` = Iceland, `gb` = Scotland).
-
-## Main results (2030, default settings)
-
-Extra system cost per year of an oil-free Faroese grid (`results/summary_2030.csv`):
-
-- No cable: 44.5 M EUR/yr (new wind 156 MW, PV 249 MW, battery 712 MWh, pumped hydro 40 MW, 45 % curtailed).
-- Cable to Iceland, size chosen by the model: 41.6 M EUR/yr (49.2 MW cable, 290 GWh imported, 9 MW new wind).
-- Cable to Scotland, size chosen by the model: 49.3 M EUR/yr (37.9 MW cable).
-
-So with the default cable cost the Iceland cable is about 2.9 M EUR/yr cheaper than no cable. This depends on the
-cable price factor: with the earlier factor 1.6 no cable was cheapest (Iceland 50.1). See the limitations in
-[docs/model.md](docs/model.md#limitations).
-
-## Structure
+Julia 1.10 or newer (we used 1.13.1). All input data is in `data/processed/`.
 
 ```
-run.jl              entry point: runs the scenarios, writes results/
-break_even.jl       break-even cable price factor (cable_scale) vs. no cable
-src/model.jl        the model: data loading, parameters, variables, objective, constraints
-src/report.jl       result table and checks (energy balance, oil = 0, cost components = objective)
-src/config.jl       all settings with their defaults
-data/processed/     the CSV files the model reads (see data/README.md)
-data/raw/           original downloads (SEV, Copernicus C3S, ERA5, Elma, Elexon, DEA catalogues) with sources and licences
-pipeline/           Python scripts that turn data/raw into data/processed (optional, outputs are included)
-results/            model results
-docs/model.md       equations, all assumptions with sources, limitations
-docs/cost_data.md   technology costs: DEA sheets, price year EUR2020, old vs new values
+julia --project=. -e "using Pkg; Pkg.instantiate()"   # once: installs JuMP, HiGHS, CSV, DataFrames
+julia --project=. run.jl                              # main scenarios, about 35 min
+julia --project=. break_even.jl                       # break-even cable price, about 5 min
+julia --project=. sensitivities.jl                    # sensitivity runs of the report, about 50 min
 ```
 
-## Data pipeline (optional)
-
-The processed files are included, so this is only needed to check how they were made. Python 3.10+,
-`pip install -r requirements.txt`, then from the repository root:
+## Files
 
 ```
-python pipeline/1_prepare_base.py       # SEV + Elma -> demand, hydro inflow, biogas, Iceland price, SEV wind profile
-python pipeline/2_add_c3s_profiles.py   # Copernicus C3S wind and solar profiles -> input_today_iceland.csv
-python pipeline/3_add_gb_price.py       # Elexon GB price -> input_today_scotland.csv
-python pipeline/4_scale_demand_2030.py  # demand x 1.186 -> input_2030_*.csv
-python pipeline/5_add_power_curve_wind.py  # ERA5 wind speed x V117 power curve -> column ava_wind_pc in all input_*.csv
-python pipeline/6_technologies_from_dea.py # DEA catalogues (data/raw/dea) -> technologies.csv, all costs EUR2020, 2030
+src/model.jl        reads the inputs, computes the parameters, builds and solves the model
+src/report.jl       one result row per case, with checks (energy balance, no oil, cost split)
+run.jl              main scenarios -> results/summary_*.csv
+break_even.jl       break-even cable price factor -> results/break_even/break_even_cable_scale.csv
+sensitivities.jl    sensitivity runs -> results/sensitivities.csv
+data/processed/     hourly input files and technologies.csv (see data/README.md)
+docs/model.md       equations, notation and assumptions
+docs/cost_data.md   cost data and sources
 ```
 
-The scripts reproduce the files in `data/processed/` byte for byte. `pipeline/download/` documents how the raw data was
-downloaded; it is not needed.
+The hand-in ZIP has the model, `data/processed/` and `results/`. The data preparation (`pipeline/`, `data/raw/`)
+and `docs/` are in the repository: https://github.com/maxmittag/faroe-energy-system-model
 
-## Main assumptions
-
-- One model year for all hourly data: 1 Oct 2025 to 30 Sep 2026.
-- No oil in any hour; demand is met in every hour.
-- The cable only imports. The neighbour delivers any amount up to the cable size at its hourly day-ahead price
-  (Iceland: Elma; Scotland: Elexon GB price).
-- 2030 demand = today's hourly profile x 1.186 (578.5 GWh, peak 92.6 MW).
-- Existing wind farms use SEV output / installed capacity (capacity factor 0.27). New wind: ERA5 100 m wind speed
-  through a Vestas V117 power curve minus 12 % losses (0.41, group decision 20.11.2026; setting `wind_profile=c3s`
-  switches back to the Copernicus C3S profile, 0.64). New solar: Copernicus C3S.
-- Wind, solar, battery and pumped hydro costs from the current Danish Energy Agency technology catalogues
-  (el/DH v0019, storage v0011), year 2030, all in EUR2020; 5 % discount rate. Old vs new values, price years and
-  caveats: [docs/cost_data.md](docs/cost_data.md).
-- Cable 450 km to Iceland, 400 km to Scotland; cost = fixed part + part per MW (Härtel et al., 2017, 2016 prices
-  incl. their 25 % mark-up, x 1.2832 = CPI increase 2016-2026, group decision 29.11.2026); 3.5 % losses. Cable outages are not modelled (limitation, see docs/model.md).
-
-The full list with sources is in [docs/model.md](docs/model.md).
+`results/summary_<is|gb>_<2030|today>.csv` has one row per case, `summary_2030.csv` and `summary_today.csv` have
+both neighbours. Cases: `base_no_cable`, `<is|gb>_fixed_<MW>` (2030 only) and `is_variable_cap1000` /
+`gb_variable_cap500` (cable size chosen by the model, at most 1000 / 500 MW). Main columns: `cost_MEUR` (extra
+system cost per year), `ntc_MW` (cable size), `new_*_MW`, `import_GWh`. The `check_*` columns should be about 0
+(for Iceland `check_cost_sum_err_EUR` equals minus the Landsnet fee per MWh, which is not in the cost split).
 
 ## Data sources
 
-SEV (Faroese utility, hourly production per plant) · Copernicus Climate Change Service (ERA5-based capacity
-factors, CC BY 4.0) · Elma (Icelandic day-ahead market) · European Central Bank (exchange rates) · Elexon BMRS
-(GB market index price) · ERA5 wind speed via Open-Meteo · Danish Energy Agency Technology Data. Details and attribution: [data/README.md](data/README.md).
+- SEV, Faroese utility, hourly production per plant: demand, hydro inflow, biogas, existing wind (https://www.sev.fo)
+- Copernicus C3S, Climate and energy indicators for Europe: wind and solar capacity factors
+  (https://cds.climate.copernicus.eu/datasets/sis-energy-derived-reanalysis)
+- ERA5 wind speed at 100 m via the Open-Meteo archive: power-curve wind profile (https://open-meteo.com)
+- Elma, Icelandic power exchange: Iceland import price (https://elma.is)
+- Elexon BMRS market index price: Scotland import price (https://data.elexon.co.uk)
+- European Central Bank exchange rates (https://data.ecb.europa.eu)
+- Danish Energy Agency technology catalogues, el/DH v0019 and storage v0011 (https://ens.dk/media/8615/download,
+  https://ens.dk/media/6589/download)
+- Härtel et al. (2017), cable cost parameters (https://core.ac.uk/download/249983198.pdf); Landsnet tariff
+  (https://www.landsnet.is); Ea Energy Analyses (2018), hydro reservoir
 
-Code: MIT licence (see `LICENSE`). Data: see the licences of the sources.
+The Python scripts in pipeline/ that download and format the public raw data were written with help from generative AI; the model reads only data/processed/.
+
+Code: MIT licence. Data: licences of the sources (details in `data/README.md`). The wind and solar profiles contain
+modified Copernicus Climate Change Service information (2026), CC BY 4.0; the GB price contains BMRS data
+© Elexon Limited 2026.

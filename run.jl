@@ -1,85 +1,67 @@
-# =============================================================================
-#  Runs all scenarios of the Faroe model and writes the result tables to results/.
-#
-#    julia --project=. run.jl                 all four sets (about 20-25 min)
-#    julia --project=. run.jl is_2030         only one set: is_2030, gb_2030, is_today, gb_today
-#    julia --project=. run.jl is_2030 cable_loss=0 results_dir=results/test_isolation
-#                                             change settings (all defaults: src/config.jl)
-#
-#  One set = one neighbour (Iceland "is" or Scotland "gb") and one demand case ("2030" or "today").
-#  Output: results/summary_<set>.csv (one row per case) and results/summary_2030.csv /
-#  results/summary_today.csv (both neighbours together).
-# =============================================================================
-include(joinpath(@__DIR__, "src", "config.jl"))
+# Main scenarios: no cable, fixed cable sizes and the cable size chosen by the model,
+# for 2030 demand and today's demand, with a cable to Iceland or to Scotland.
+#   julia --project=. run.jl      (about 35 min, 46 model runs)
+# Writes results/summary_<is|gb>_<2030|today>.csv and results/summary_2030.csv, results/summary_today.csv.
 include(joinpath(@__DIR__, "src", "model.jl"))
 include(joinpath(@__DIR__, "src", "report.jl"))
 
-# Wind/PV availability of the EXISTING farms: SEV output / installed capacity (group setting since 23.11.2026).
-# New wind: setting wind_profile (src/config.jl); new PV: Copernicus C3S profile of the input file.
-const EXISTING_AVA_FILE = "base_sev_elma.csv"
+# settings
+const CABLE_LOSS = 0.035              # cable + converter losses, North Sea Link 3.5-4 % (futurewatt.co.uk)
+const CABLE_SCALE = 1.2832            # price factor on the Härtel et al. (2017) cost: CPI increase 2016-2026
+const WIND_PROFILE = "power_curve"    # new wind: ERA5 wind speed x Vestas V117 power curve x (1 - 12 %), CF 0.41
+const EXISTING_WIND_PROFILE = "sev"   # existing 61.55 MW: SEV output / installed capacity, CF 0.27
+const RESULTS = joinpath(@__DIR__, "results")
 
-#                 neighbour   demand    input file                  cable km
-const SETS = Dict(
-    "is_2030"  => ("is", "2030",  "input_2030_iceland.csv",   450.0),
-    "gb_2030"  => ("gb", "2030",  "input_2030_scotland.csv",  400.0),
-    "is_today" => ("is", "today", "input_today_iceland.csv",  450.0),
-    "gb_today" => ("gb", "today", "input_today_scotland.csv", 400.0),
-)
-const ORDER = ["is_2030", "gb_2030", "is_today", "gb_today"]
-todo, CFG = parse_config(ARGS)
-const RESULTS = joinpath(@__DIR__, CFG.results_dir)
-
-function run_case(d, label; demand_case, counterpart, ntc = 0.0, endo = false, cap = NaN, case_type = "fixed")
+# solves one case and returns its result row
+# endo = false: cable size fixed at ntc MW (0 = no cable); endo = true: size chosen by the model, at most cap MW
+function run_case(d, case_name; neighbour, case_type, demand, ntc = 0.0, endo = false, cap = NaN)
     t0 = time()
-    m = endo ? solve_model(d, 0.0; endo = true, cap = cap) : solve_model(d, ntc)
-    return report(label, m, d, round(time() - t0, digits = 1); counterpart = counterpart, case_type = case_type,
-        demand_case = demand_case, ntc_fixed = ntc, cap = cap)
-end
-
-function run_set(key)
-    tag, demand_case, input, km = SETS[key]
-    d = load_inputs(input; cable_km = km, existing_ava_file = EXISTING_AVA_FILE, cfg = CFG, is_iceland = (tag == "is"))
-    counterpart = tag == "is" ? "Iceland" : "Scotland"
-    println("\n== $key: $counterpart, $demand_case demand ($input), cable $km km, fix_x ",
-        round(d.fix_x / 1e6, digits = 2), " MEUR/yr + var_x ", round(d.var_x), " EUR/MW/yr, demand ",
-        round(sum(d.demand) / 1e3, digits = 1), " GWh, peak ", round(maximum(d.demand), digits = 1), " MW")
-    println("   cable loss ", round(100 * d.cable_loss, digits = 2), " %"); flush(stdout)
-    rc(label; kw...) = run_case(d, label; demand_case = demand_case, merge((counterpart = counterpart,), kw)...)
-    rows = DataFrame()
-    fixed_ntcs = 5.0:5.0:100.0
-    if tag == "is"
-        rows = vcat(rows, rc("base_no_cable"; ntc = 0.0, counterpart = "none", case_type = "base"), cols = :union)
-        for n in fixed_ntcs
-            rows = vcat(rows, rc("is_fixed_$(Int(n))"; ntc = n), cols = :union)
-        end
-        rows = vcat(rows, rc("is_variable_cap1000"; endo = true, cap = 1000.0, case_type = "variable"), cols = :union)
+    if endo
+        m = solve_model(d, 0.0; endo = true, cap = cap)
     else
-        for n in fixed_ntcs
-            rows = vcat(rows, rc("gb_fixed_$(Int(n))"; ntc = n), cols = :union)
-        end
-        r500 = rc("gb_variable_cap500"; endo = true, cap = 500.0, case_type = "variable")
-        rows = vcat(rows, r500, cols = :union)
-        if r500.status[1] == "OPTIMAL" && r500.ntc_hit_cap[1]   # if the cap binds, show that it moves with the cap
-            rows = vcat(rows, rc("gb_variable_cap1000"; endo = true, cap = 1000.0, case_type = "variable"), cols = :union)
-        end
-        # check: the no-cable case must not depend on which price file is loaded
-        rows = vcat(rows, rc("check_base_gb_input"; ntc = 0.0, counterpart = "none", case_type = "check"), cols = :union)
+        m = solve_model(d, ntc)
     end
-    CSV.write(joinpath(RESULTS, "summary_$(key).csv"), rows)
-    return rows
+    solve_s = round(time() - t0, digits = 1)
+    return report(case_name, m, d, solve_s; counterpart = neighbour, case_type = case_type, demand_case = demand,
+                  ntc_fixed = ntc, cap = cap)
 end
 
-todo = isempty(todo) ? ORDER : todo
-foreach(k -> haskey(SETS, k) || error("unknown set $k, choose from $(join(ORDER, ", "))"), todo)
 mkpath(RESULTS)
-for k in todo
-    run_set(k)
-end
+for demand in ("2030", "today")
+    rows_both = DataFrame()          # both neighbours, summary_<demand>.csv
 
-# combined tables per demand case (from whatever set files exist)
-for dc in ["2030", "today"]
-    files = filter(isfile, [joinpath(RESULTS, "summary_$(t)_$(dc).csv") for t in ("is", "gb")])
-    isempty(files) && continue
-    CSV.write(joinpath(RESULTS, "summary_$(dc).csv"), vcat([CSV.read(f, DataFrame) for f in files]..., cols = :union))
+    # tag, neighbour, cable length in km, max cable size for the model-chosen case
+    for (tag, neighbour, cable_km, cap) in (("is", "Iceland", 450.0, 1000.0),
+                                            ("gb", "Scotland", 400.0, 500.0))
+        input_file = "input_$(demand)_$(lowercase(neighbour)).csv"
+        d = load_inputs(input_file; cable_km = cable_km, cable_scale = CABLE_SCALE, cable_loss = CABLE_LOSS,
+                        wind_profile = WIND_PROFILE, existing_wind_profile = EXISTING_WIND_PROFILE,
+                        is_iceland = (neighbour == "Iceland"))
+        println("\n$neighbour, $demand demand ($input_file), cable $cable_km km")
+        rows = DataFrame()           # this neighbour, summary_<tag>_<demand>.csv
+
+        # no cable (does not depend on the neighbour, so only with the Iceland file)
+        if neighbour == "Iceland"
+            append!(rows, run_case(d, "base_no_cable"; neighbour = "none", case_type = "base", demand = demand),
+                    cols = :union)
+        end
+
+        # fixed cable sizes 5, 10, ..., 100 MW (only for 2030 demand)
+        if demand == "2030"
+            for ntc in 5.0:5.0:100.0
+                append!(rows, run_case(d, "$(tag)_fixed_$(Int(ntc))"; neighbour = neighbour, case_type = "fixed",
+                                       demand = demand, ntc = ntc), cols = :union)
+            end
+        end
+
+        # cable size chosen by the model
+        append!(rows, run_case(d, "$(tag)_variable_cap$(Int(cap))"; neighbour = neighbour, case_type = "variable",
+                               demand = demand, endo = true, cap = cap), cols = :union)
+
+        CSV.write(joinpath(RESULTS, "summary_$(tag)_$(demand).csv"), rows)
+        append!(rows_both, rows, cols = :union)
+    end
+
+    CSV.write(joinpath(RESULTS, "summary_$(demand).csv"), rows_both)
 end
 println("\nresults written to ", RESULTS)
