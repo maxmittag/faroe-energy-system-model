@@ -22,25 +22,31 @@ annuity_factor(n, r) = r * (1 + r)^n / (((1 + r)^n) - 1)              # reader 7
 successor(arr, x) = (x == length(arr)) ? 1 : x + 1                     # cyclic year: last hour -> first hour
 
 """
-    load_inputs(input_file; cable_km, existing_ava_file, cfg, is_iceland = occursin("iceland", lowercase(input_file)))
+    load_inputs(input_file; cable_km, cable_scale = 1.2832, cable_loss = 0.035, wind_profile = "power_curve",
+                existing_wind_profile = "sev", is_iceland = occursin("iceland", lowercase(input_file)))
 
 Reads one hourly input file (data/processed/input_<year>_<counterpart>.csv), the technology table and
-the availability for the EXISTING wind farms, and computes all parameters of the model.
-`cable_km` sets the cable length (Iceland 450 km, Scotland 400 km); `cfg` holds the
-settings (see src/config.jl), here the cable losses; `is_iceland` controls whether
-Iceland-specific Landsnet fees are applied.
+the availability of the EXISTING wind farms (base_sev_elma.csv), and computes all parameters of the model.
+- `cable_km`: cable length (Iceland 450 km, Scotland 400 km).
+- `cable_scale`: price-level factor on the Härtel et al. (2017) cable cost (1.2832 = CPI 2016-2026).
+- `cable_loss`: share of the imported energy lost in cable and converters.
+- `wind_profile`: profile of NEW wind, "power_curve" (column ava_wind_pc) or "c3s" (column ava_wind).
+- `existing_wind_profile`: profile of the EXISTING wind, "sev" (SEV output / capacity) or "power_curve".
+- `is_iceland`: adds the Iceland-specific Landsnet fees.
+The defaults are the settings of run.jl.
 """
-function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::String, cfg,
+function load_inputs(input_file::String; cable_km::Float64, cable_scale = 1.2832, cable_loss = 0.035,
+                     wind_profile = "power_curve", existing_wind_profile = "sev",
                      is_iceland::Bool = occursin("iceland", lowercase(input_file)))
+    wind_profile in ("power_curve", "c3s") || error("wind_profile must be \"power_curve\" or \"c3s\"")
+    existing_wind_profile in ("sev", "power_curve") || error("existing_wind_profile must be \"sev\" or \"power_curve\"")
     time_series = CSV.read(joinpath(DATA_DIR, input_file), DataFrame)
-    # Existing wind (and PV) capacity uses the availability in `existing_ava_file`. With
-    # base_sev_elma.csv this is SEV output / installed capacity (current group setting). Which wind
-    # profile new (and optionally existing) wind uses is set by wind_profile / existing_wind_profile.
-    time_series_existing = CSV.read(joinpath(DATA_DIR, existing_ava_file), DataFrame)
-    # Wind profile (settings wind_profile / existing_wind_profile, src/config.jl):
-    # ava_wind_pc = ERA5 wind speed x V117 power curve x (1 - 12 %), ava_wind = C3S.
-    ava_wind_new = time_series[:, cfg.wind_profile == "power_curve" ? :ava_wind_pc : :ava_wind]
-    ava_wind_existing = cfg.existing_wind_profile == "power_curve" ? time_series[:, :ava_wind_pc] :
+    # Existing wind (and PV) capacity uses the availability in base_sev_elma.csv: SEV output / installed
+    # capacity (group setting since 23.11.2026).
+    time_series_existing = CSV.read(joinpath(DATA_DIR, "base_sev_elma.csv"), DataFrame)
+    # Wind profile: ava_wind_pc = ERA5 wind speed x V117 power curve x (1 - 12 %), ava_wind = C3S.
+    ava_wind_new = time_series[:, wind_profile == "power_curve" ? :ava_wind_pc : :ava_wind]
+    ava_wind_existing = existing_wind_profile == "power_curve" ? time_series[:, :ava_wind_pc] :
                         time_series_existing[:, :ava_wind]
     tech_data = CSV.read(joinpath(DATA_DIR, "technologies.csv"), DataFrame)
     tech_data.technology = String.(tech_data.technology)
@@ -91,9 +97,8 @@ function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::S
     N_p = 80.88e3            # EUR per MW per station   (converter, grows with size)
     N_0 = 28.38e6            # EUR per station          (converter, FIXED)
     n_stations = 2           # interconnector: one converter station at each end
-    # Price level: the 2016 parameters x cable_scale (setting, default 1.2832 = CPI increase 2016-2026 of 28.32 %,
+    # Price level: the 2016 parameters x cable_scale (default 1.2832 = CPI increase 2016-2026 of 28.32 %,
     # group decision 29.11.2026; no extra project mark-up, the 25 % mark-up of Härtel et al. Eq. 7 is already in).
-    cable_scale = cfg.cable_scale
     cable_lifetime = 40      # years (own assumption)
     cable_om = 0.01          # O&M per year, share of the investment (own assumption; was 2.5 % cable / 1.5 % converter)
     af_x = annuity_factor(cable_lifetime, interest_rate)
@@ -101,12 +106,12 @@ function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::S
     inv_var_x = B_lp * cable_km + n_stations * N_p                  # EUR per MW, per-MW terms of Eq. 2 + 3
     # Additional Landsnet operating fees (Iceland scenarios only; ISK -> EUR avg 143.94, USD -> EUR 1.1616)
     # Additional per MWh Landsnet fees are added to the hourly ELMA rates in the objective function.
-    landsnet_fix_delivery = is_iceland ? 71290 / 1.1616 : 0.0                # EUR per year if cable is built
+    landsnet_fix_delivery = is_iceland ? 71290 / 1.1616 : 0.0                # EUR per year if a cable is built
     landsnet_var_capacity = is_iceland ? 41527 / 1.1616 : 0.0                # EUR per MW and year
     fix_x = cable_scale * inv_fix_x * (af_x + cable_om) + landsnet_fix_delivery             # EUR per year, if a cable is built
     var_x = cable_scale * inv_var_x * (af_x + cable_om) + landsnet_var_capacity             # EUR per MW and year
-    # Iceland 450 km, scale 1.2832: fix_x 31.8 M EUR/yr, var_x 52,416 EUR/MW/yr -> 100 MW = 37.1 M EUR/yr
-    # (scale 1.6: 39.7 / 65,357 / 46.2; old linear DEA cost: 16.8)
+    # Iceland 450 km, scale 1.2832, with Landsnet fees: fix_x 31.9 M EUR/yr, var_x 88,166 EUR/MW/yr
+    # -> 100 MW = 40.7 M EUR/yr (without the fees: 31.8 / 52,416 / 37.1). Scotland 400 km: 28.9 / 48,167 / 33.7.
 
     # --- cable losses (port of Lukas' PR "Cable: losses (3.5 %) and realistic cost") ---
     # Only (1 - loss) of the imported energy arrives; the Faroes pay for all of it (pi_t x F_IS_FO).
@@ -118,9 +123,9 @@ function load_inputs(input_file::String; cable_km::Float64, existing_ava_file::S
         # pumped hydro site Mýruverkið II (SEV): 70 MW pump / 40 MW turbine, 20 h at full turbine power
         phs_pump_ratio = 1.75, phs_hours = 20.0, phs_cap_max = 40.0,
         cable_km = cable_km, cable_scale = cable_scale, fix_x = fix_x, var_x = var_x,
-        cable_loss = cfg.cable_loss, is_iceland = is_iceland,
+        cable_loss = cable_loss, is_iceland = is_iceland,
         demand = time_series[:, :demand] |> Vector,                           # d_t, MW
-        wind_profile = cfg.wind_profile, existing_wind_profile = cfg.existing_wind_profile,
+        wind_profile = wind_profile, existing_wind_profile = existing_wind_profile,
         availability = Dict("wind" => ava_wind_new, "pv" => time_series[:, :ava_pv]),
         availability_existing = Dict("wind" => ava_wind_existing,
                                      "pv" => time_series_existing[:, :ava_pv]),

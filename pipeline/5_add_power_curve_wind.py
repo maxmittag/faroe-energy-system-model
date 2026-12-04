@@ -15,7 +15,7 @@ Adds ONE column to every data/processed/input_*.csv (steps 2-4 output):
          renewables.ninja approach (reanalysis wind speed -> power curve -> correction for real output;
          Staffell & Pfenninger 2016, Energy 114, 1224-1239).
 ava_wind (C3S) stays unchanged, so earlier results remain reproducible. Which column the model uses is
-the setting wind_profile in src/config.jl.
+the constant WIND_PROFILE in run.jl (keyword wind_profile of load_inputs).
 """
 import glob, pathlib
 import numpy as np
