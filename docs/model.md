@@ -15,25 +15,26 @@ its hourly day-ahead price. One year, 8,760 hours, one linear program, solved wi
 $S$ = {battery, phs} $\subset DISP$.
 
 **Variables.** $G_{disp,t}$ output (storage: discharge); $D^{stor}_{s,t}$ charge; $L^{stor}_{s,t}$ storage level;
-$CU_t$ curtailment; $CAP^G_p, CAP^D_s, CAP^L_s$ new capacity; $F_{FO,IS,t}$ export, $F_{IS,FO,t}$ import;
+$CU_t$ curtailment; $CAP^G_p, CAP^D_s, CAP^L_s$ new capacity; $F_{IS,FO,t}$ import (no export);
 $L^{hyd}_t$ hydro reservoir level; $SPILL_t$ spilled water; $NTC$ cable size (only when the model chooses the size).
 
 **Parameters.** $d_t$ demand; $ava_{res,t}$ availability of new capacity (wind: power curve, solar: C3S);
 $ava^{ex}_{res,t}$ availability of existing capacity (SEV output / installed capacity); $g^{max}_p, d^{max}_s, l^{max}_s$
 existing capacity; $\eta^{in}_s, \eta^{out}_s$ efficiencies; $vc_p$ variable cost; $ann_p$ annuity incl. fixed O&M;
-$ntc$ cable size; $bio_t$ biogas output; $inflow_t$ water into the hydro reservoir; $\pi_t$ import price (Iceland:
-plus the Landsnet fee per MWh); $fix_x$ fixed yearly cable cost; $var_x$ yearly cable cost per MW; $build$ = 1 if the
-run has a cable, else 0 (a parameter, not a variable); $loss$ cable losses.
+$ntc$ cable size; $bio_t$ biogas output; $inflow_t$ water into the hydro reservoir; $\pi_t$ import price;
+$fee^{MWh}$ Landsnet fee per imported MWh (Iceland only, else 0); $fix_x$ fixed yearly cable cost; $var_x$ yearly
+cable cost per MW; $build$ = 1 if the run has a cable, else 0 (a parameter, not a variable); $loss$ cable losses.
 
 **Objective** (reader 7.1, plus import and cable):
 
-$$\min C = \sum_{disp,t} vc_{disp} \, G_{disp,t} + \sum_{p \in \{wind,pv,battery,phs\}} ann_p \, CAP^G_p + \sum_{s} ann^L_s \, CAP^L_s + \sum_t \pi_t \,(F_{IS,FO,t} - F_{FO,IS,t}) + fix_x \cdot build + var_x \cdot ntc$$
+$$\min C = \sum_{disp,t} vc_{disp} \, G_{disp,t} + \sum_{p \in \{wind,pv,battery,phs\}} ann_p \, CAP^G_p + \sum_{s} ann^L_s \, CAP^L_s + \sum_t (\pi_t + fee^{MWh}) \, F_{IS,FO,t} + fix_x \cdot build + var_x \cdot ntc$$
 
 with $ann_p = OC_p \cdot \frac{r(1+r)^{n_p}}{(1+r)^{n_p}-1} + fom_p$ and $r$ = 5 %.
 
 **Cable cost** (Härtel et al. 2017, Eq. 2-3, average parameter set), with $l$ the cable length in km, two converter
 stations, $s$ = 1.2832 (CPI increase 2016-2026), $af$ the 40-year annuity factor, 1 % O&M per year and, for Iceland
-only, the Landsnet fees ($fee^{fix}$ per year, $fee^{MW}$ per MW and year):
+only, the Landsnet fees ($fee^{fix}$ per year, $fee^{MW}$ per MW and year; $fee^{MWh}$ = 3.29 EUR/MWh is in the
+objective):
 
 $$fix_x = s\,(af + 0.01)\,\big(B_l\, l + B_0 + 2 N_0\big) + fee^{fix}, \qquad var_x = s\,(af + 0.01)\,\big(B_{lp}\, l + 2 N_p\big) + fee^{MW}$$
 
@@ -44,7 +45,9 @@ Whether to build a cable at all is answered by comparing a cable run with the no
 
 **Energy balance in FO** (reader 6.4):
 
-$$\sum_{disp} G_{disp,t} + \sum_{res} \left( ava^{ex}_{res,t}\, g^{max}_{res} + ava_{res,t}\, CAP^G_{res} \right) + bio_t - \sum_s D^{stor}_{s,t} - CU_t + (1 - loss)\, F_{IS,FO,t} - F_{FO,IS,t} = d_t \quad \forall t$$
+$$\sum_{disp} G_{disp,t} + \sum_{res} \left( ava^{ex}_{res,t}\, g^{max}_{res} + ava_{res,t}\, CAP^G_{res} \right) + bio_t - \sum_s D^{stor}_{s,t} - CU_t + (1 - loss)\, F_{IS,FO,t} = d_t \quad \forall t$$
+
+Its dual $\lambda_t$ is the hourly price (EUR/MWh) in `results/hourly_2030.csv`.
 
 **Constraints**
 
@@ -60,8 +63,7 @@ $$\sum_{disp} G_{disp,t} + \sum_{res} \left( ava^{ex}_{res,t}\, g^{max}_{res} + 
 | No new hydro or oil plants | $CAP^G_{hydro} = CAP^G_{oil} = 0$ |
 | Battery: one inverter | $CAP^G_{battery} = CAP^D_{battery}$ |
 | Pumped hydro site | $CAP^D_{phs} = 1.75\,CAP^G_{phs}$, $\;CAP^L_{phs} = 20\,CAP^G_{phs}$, $\;CAP^G_{phs} \le 40$ |
-| Cable (reader 6.4) | $F_{FO,IS,t} \le ntc$, $\;F_{IS,FO,t} \le ntc$, $\;F_{FO,IS,t} + F_{IS,FO,t} \le ntc$ |
-| Import only | $F_{FO,IS,t} = 0$ |
+| Cable, import only (reader 6.4) | $F_{IS,FO,t} \le ntc$ |
 | Cable size chosen by the model | $ntc = NTC$, $\;0 \le NTC \le cap$ (Iceland 1,000 MW, Scotland 500 MW) |
 
 All variables are $\ge 0$. Cyclic means the level after the last hour connects to the first hour.
@@ -69,8 +71,10 @@ All variables are $\ge 0$. Cyclic means the level after the last hour connects t
 ## Scenarios
 
 `run.jl`: for 2030 demand, no cable, fixed cable sizes 5 to 100 MW and the size chosen by the model, for Iceland
-(450 km) and Scotland (400 km). For today's demand, no cable and the size chosen by the model.
-`break_even.jl`: the cable price factor at which the cable costs as much as going alone (2030).
+(450 km) and Scotland (400 km). For today's demand, no cable and the size chosen by the model. The hourly operation
+and prices of the three 2030 main cases go to `results/hourly_2030.csv`.
+`break_even.jl`: the cable price factor at which the cable costs as much as going alone (2030), with the function
+`break_even` in `src/report.jl` (also used in `sensitivities.jl` for other demand levels).
 `sensitivities.jl`: one block per changed input or extra constraint (2030, Iceland).
 
 ## Assumptions
@@ -81,7 +85,7 @@ Type: F = fact from a source, G = group choice, A = own assumption.
 |---|---|---|---|---|
 | A01 | No oil | $G_{oil,t} = 0$ in every hour; demand met in every hour | group | G |
 | A02 | One model year for all hourly inputs | 1 Oct 2025 to 30 Sep 2026, 8,760 h, UTC | group | G |
-| A03 | Import only | no export over the cable | group | G |
+| A03 | Import only | no export over the cable (no export variable in the model) | group | G |
 | A04 | Neighbour = hourly price only | Elma (Iceland) or Elexon GB price; it always delivers up to $ntc$ at that price | Elma; Elexon | G |
 | A05 | Imported power counts as renewable | Iceland's grid is almost all hydro and geothermal | group | G |
 | A06 | Demand today | main-grid production per hour: 487.8 GWh, peak 78.1 MW | SEV | F + A |
