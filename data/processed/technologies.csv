@@ -1,7 +1,7 @@
 technology,dispatchable,can_invest,vc,lifetime,investment_generation,investment_storage,fom,g_max,d_max,l_max,storage_efficiency_in,storage_efficiency_out,source
-wind,0,1,0,30,1342147.855,-1,19503.65524,61.55,-1,-1,-1,-1,DEA el/DH catalogue v0019 sheet '20 Onshore turbines' col 2030 EUR2020 (variable O&M 1.98 EUR/MWh not modelled); existing = farms in the SEV feed (Neshagi 4.65 + Husahagi 11.7 + Gellingaklettur 25.2 + Flatnahagi 18 + Vestmanna 2; SEV plant list)
-pv,0,1,0,40,556220.8489,-1,9880,0,-1,-1,-1,-1,DEA el/DH catalogue v0019 sheet '22 Utility-scale PV' col 2030 EUR2025 x 0.856 (DEA index note N) = EUR2020; no PV in the main grid today
+wind,0,1,0,30,1342147.855,-1,19503.65524,61.55,-1,-1,-1,-1,DEA el/DH catalogue v0019 sheet '20 Onshore turbines' col 2030 EUR2025 (variable O&M 1.98 EUR/MWh not modelled); existing = farms in the SEV feed (Neshagi 4.65 + Husahagi 11.7 + Gellingaklettur 25.2 + Flatnahagi 18 + Vestmanna 2; SEV plant list)
+pv,0,1,0,40,556220.8489,-1,9880,0,-1,-1,-1,-1,DEA el/DH catalogue v0019 sheet '22 Utility-scale PV' col 2030 EUR2025; no PV in the main grid today
 oil,1,0,0,-1,-1,-1,0,86.1,-1,-1,-1,-1,SEV plant list (Sund 82.5 + Strond 3.6); not allowed to run
 hydro,1,0,0,-1,-1,-1,0,37.3,-1,5850,-1,-1,SEV plant list; reservoir 50 % of 11.7 GWh (Ea Energy Analyses 2018 Table 3)
-battery,1,1,1,20,98322,228247.5,9470.5155,12,12,12.5,0.953939,0.953939,DEA storage catalogue v0011 sheet '180 Lithium Ion Battery' col 2030 EUR2020: power component per MW; energy + other project costs per MWh; fixed O&M per MW; AC round trip 91%; existing Sund 12 MW / 12.5 MWh
-phs,1,1,1,50,4978838.8,-1,9957.6776,0,0,0,0.866025,0.866025,DEA storage catalogue v0011 sheet '160 Pumped hydro storage' col 2030 total greenfield EUR2020 per file header (note C: 2011 price level; see docs/cost_data.md); site Myruverkid II (SEV)
+battery,1,1,1,20,98322,228247.5,9470.5155,12,12,12.5,0.953939,0.953939,DEA storage catalogue v0011 sheet '180 Lithium Ion Battery' col 2030 EUR2025: power component per MW; energy + other project costs per MWh; fixed O&M per MW; AC round trip 91%; existing Sund 12 MW / 12.5 MWh
+phs,1,1,1,50,4978838.8,-1,9957.6776,0,0,0,0.866025,0.866025,DEA storage catalogue v0011 sheet '160 Pumped hydro storage' col 2030 total greenfield EUR2025 per file header (note C: 2011 price level; see docs/cost_data.md); site Myruverkid II (SEV)
