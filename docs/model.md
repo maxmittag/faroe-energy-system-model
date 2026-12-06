@@ -7,9 +7,9 @@ import cable to Iceland (or Scotland) change the build-out and the yearly cost?
 
 ## Model
 
-Capacity expansion model for the existing system (reader ch. 7.1-7.2) for the zone Faroe Islands (FO), plus a
-transport model (reader ch. 6.4) with a second zone, the neighbour (Iceland IS or Scotland GB). The neighbour is only
-its hourly day-ahead price. One year, 8,760 hours, one linear program, solved with HiGHS (interior point).
+Capacity expansion model for the existing system (reader ch. 7.1-7.2) for the zone Faroe Islands (FO), plus an
+import link (reader ch. 6.4) to the neighbour (Iceland IS or Scotland GB). The neighbour has no energy balance of its
+own; it enters only through its hourly day-ahead price. One year, 8,760 hours, one linear program, solved with HiGHS (interior point).
 
 **Sets.** $T$ hours; $P$ = {wind, pv, oil, hydro, battery, phs}; $RES$ = {wind, pv}; $DISP$ = {oil, hydro, battery, phs};
 $S$ = {battery, phs} $\subset DISP$.
@@ -73,8 +73,6 @@ All variables are $\ge 0$. Cyclic means the level after the last hour connects t
 `run.jl`: for 2030 demand, no cable, fixed cable sizes 5 to 100 MW and the size chosen by the model, for Iceland
 (450 km) and Scotland (400 km). For today's demand, no cable and the size chosen by the model. The hourly operation
 and prices of the three 2030 main cases go to `results/hourly_2030.csv`.
-`break_even.jl`: the cable price factor at which the cable costs as much as going alone (2030), with the function
-`break_even` in `src/report.jl` (also used in `sensitivities.jl` for other demand levels).
 `sensitivities.jl`: one block per changed input or extra constraint (2030, Iceland).
 
 ## Assumptions

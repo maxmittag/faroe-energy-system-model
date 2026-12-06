@@ -1,7 +1,6 @@
 """6_technologies_from_dea.py - technology costs from the two current DEA technology catalogues, one price year.
 
-Group decision 27.11.2026: use the official Danish Energy Agency (DEA) files Connor shared, all costs in ONE
-price year (EUR2020), year 2030. Reads
+Uses the official Danish Energy Agency (DEA) catalogues, all costs in one price year (EUR2020), year 2030. Reads
   data/raw/dea/technology_data_for_el_and_dh - 0019.xlsx        (electricity and district heating, version 0019)
   data/raw/dea/technology_datasheet_for_energy_storage - 0011.xlsx (energy storage, version 0011)
 and writes data/processed/technologies.csv (same columns as before, so the model runs unchanged).

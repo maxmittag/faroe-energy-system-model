@@ -1,6 +1,5 @@
 # Data preparation
 
-The Python scripts in pipeline/ that download and format the public raw data were written with help from generative AI; the model reads only data/processed/.
 Run from the repository root (Python 3.10+, `pip install -r requirements.txt`):
 
 1. `1_prepare_base.py`: SEV + Elma -> `base_sev_elma.csv` (demand, hydro inflow, biogas, Iceland price)

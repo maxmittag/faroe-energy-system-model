@@ -1,6 +1,6 @@
 """5_add_power_curve_wind.py - wind capacity factor from ERA5 wind speed and a turbine power curve.
 
-Group decision 20.11.2026: the C3S wind capacity factor (0.64) is too high for real Faroese parks
+The C3S wind capacity factor (0.64) is too high for real Faroese parks
 (Gellingaklettur about 0.45, Húsahagi about 0.40, actual output after curtailment). Rebuild it from
 ERA5 wind speed with a Vestas V117 power curve and 10.2 % losses.
 

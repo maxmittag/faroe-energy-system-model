@@ -71,7 +71,7 @@ append!(rows, DataFrame(name = "demand_breakeven",
     neighbour = "Iceland", demand_factor = f_break_even), cols = :union)
 CSV.write(outfile, rows)
 
-# break-even cable price factor (break_even() in src/report.jl, as in break_even.jl) for demand = today x f
+# break-even cable price factor (break_even() in src/report.jl) for demand = today x f
 # neighbour, input file, cable km, max cable size, demand factors
 for (neighbour, input_file, km, cap, fs) in (("Iceland", "input_2030_iceland.csv", 450.0, 1000.0,
                                               [1.0, 1.05, 1.10, 1.15, 1.186, 1.25, 1.35]),
