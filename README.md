@@ -10,12 +10,12 @@ hourly steps, Oct 2025 to Sep 2026.
 
 ## Run
 
-Julia 1.10 or newer. All inputs are in `data/processed/`.
+Julia 1.10 or newer (we used Julia 1.13, JuMP 1.32, HiGHS 1.26). All inputs are in `data/processed/`.
 
 ```
-julia --project=. -e "using Pkg; Pkg.instantiate()"   # once
-julia --project=. run.jl             # main cases, cable sizes, today's demand, hourly results (about 35 min)
-julia --project=. sensitivities.jl   # sensitivities and break-even runs (about 30 min)
+julia -e 'using Pkg; Pkg.add(["JuMP", "HiGHS", "CSV", "DataFrames"])'   # once
+julia run.jl             # main cases, cable sizes, today's demand, hourly results (about 35 min)
+julia sensitivities.jl   # sensitivities and break-even runs (about 30 min)
 ```
 
 ## Files

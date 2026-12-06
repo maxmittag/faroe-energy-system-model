@@ -1,7 +1,7 @@
 # Sensitivity runs for the report. 2030 demand, cable to Iceland (450 km), other settings as in run.jl.
 # Each block changes one thing and solves going alone (no cable) and/or the Iceland cable with the size
 # chosen by the model (at most 1000 MW).
-#   julia --project=. sensitivities.jl      (about 30 min)
+#   julia sensitivities.jl      (about 30 min)
 # Writes results/sensitivities.csv, one row per run.
 include(joinpath(@__DIR__, "src", "model.jl"))
 include(joinpath(@__DIR__, "src", "report.jl"))

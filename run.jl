@@ -1,6 +1,6 @@
 # Main scenarios: going alone (Self-Sufficient case, no cable), fixed cable sizes and the cable size chosen
 # by the model, for 2030 demand and today's demand, with a cable to Iceland or to Scotland.
-#   julia --project=. run.jl      (about 35 min, 46 model runs)
+#   julia run.jl      (about 35 min, 46 model runs)
 # Writes results/summary_2030.csv, results/summary_today.csv and, for the three 2030 main cases,
 # the hourly results results/hourly_2030.csv.
 include(joinpath(@__DIR__, "src", "model.jl"))
