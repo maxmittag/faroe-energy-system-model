@@ -16,8 +16,7 @@ Adds ONE column to every data/processed/input_*.csv (steps 2-4 output):
          Assessment of Electricity Production from an Onshore V117-3.45 MW Wind Plant, p. 14).
          NREL uses about 17 % for its reference plant (Stehly & Duffy 2021, 2020 Cost of Wind Energy
          Review, table 7), so wind is on the cheap side here.
-ava_wind (C3S) stays unchanged, so earlier results remain reproducible. Which column the model uses is
-the constant WIND_PROFILE in run.jl (keyword wind_profile of load_inputs).
+ava_wind (C3S) stays in the files unchanged; the model uses ava_wind_pc for new wind.
 """
 import glob, pathlib
 import numpy as np

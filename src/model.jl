@@ -14,16 +14,13 @@ successor(arr, x) = (x == length(arr)) ? 1 : x + 1                     # after t
 # availability of the existing wind farms (base_sev_elma.csv) and computes the model parameters.
 # cable_km: Iceland 450, Scotland 400. cable_scale: price factor on the Härtel et al. (2017) cable cost,
 # 1.2832 = CPI increase 2016-2026. cable_loss: cable + converter losses, North Sea Link 3.5-4 % (futurewatt.co.uk).
-# wind_profile: new wind, "power_curve" (column ava_wind_pc, CF 0.42) or "c3s" (column ava_wind, CF 0.64).
 # The defaults are the settings of the main scenarios.
-function load_inputs(input_file::String; cable_km::Float64, cable_scale = 1.2832, cable_loss = 0.035,
-                     wind_profile = "power_curve")
-    wind_profile in ("power_curve", "c3s") || error("wind_profile must be \"power_curve\" or \"c3s\"")
+function load_inputs(input_file::String; cable_km::Float64, cable_scale = 1.2832, cable_loss = 0.035)
     time_series = CSV.read(joinpath(DATA_DIR, input_file), DataFrame)
     # existing wind (and PV) use SEV output / installed capacity from base_sev_elma.csv
     time_series_existing = CSV.read(joinpath(DATA_DIR, "base_sev_elma.csv"), DataFrame)
-    # new wind: ava_wind_pc = ERA5 wind speed x V117 power curve x (1 - 10.2 % losses, Vestas 2017), ava_wind = C3S
-    ava_wind_new = time_series[:, wind_profile == "power_curve" ? :ava_wind_pc : :ava_wind]
+    # new wind: ERA5 wind speed x V117 power curve x (1 - 10.2 % losses, Vestas 2017)
+    ava_wind_new = time_series[:, :ava_wind_pc]
     tech_data = CSV.read(joinpath(DATA_DIR, "technologies.csv"), DataFrame)
     tech_data.technology = String.(tech_data.technology)
 

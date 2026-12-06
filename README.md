@@ -16,7 +16,7 @@ Julia 1.10 or newer (we used 1.13.1). All input data is in `data/processed/`.
 julia --project=. -e "using Pkg; Pkg.instantiate()"   # once: installs JuMP, HiGHS, CSV, DataFrames
 julia --project=. run.jl                              # main scenarios and hourly results, about 35 min
 julia --project=. break_even.jl                       # break-even cable price, about 5 min
-julia --project=. sensitivities.jl                    # sensitivity runs of the report, about 50 min
+julia --project=. sensitivities.jl                    # sensitivity runs of the report, about 30 min
 ```
 
 ## Files
