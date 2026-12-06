@@ -14,7 +14,7 @@ Julia 1.10 or newer (we used 1.13.1). All input data is in `data/processed/`.
 
 ```
 julia --project=. -e "using Pkg; Pkg.instantiate()"   # once: installs JuMP, HiGHS, CSV, DataFrames
-julia --project=. run.jl                              # main scenarios, about 35 min
+julia --project=. run.jl                              # main scenarios and hourly results, about 35 min
 julia --project=. break_even.jl                       # break-even cable price, about 5 min
 julia --project=. sensitivities.jl                    # sensitivity runs of the report, about 50 min
 ```
@@ -22,9 +22,9 @@ julia --project=. sensitivities.jl                    # sensitivity runs of the 
 ## Files
 
 ```
-src/model.jl        reads the inputs, computes the parameters, builds and solves the model
-src/report.jl       one result row per case, with checks (energy balance, no oil, cost split)
-run.jl              main scenarios -> results/summary_*.csv
+src/model.jl        load_inputs (inputs and parameters) and solve_model (the LP)
+src/report.jl       result row per case with checks, hourly results, break-even cable price
+run.jl              main scenarios -> results/summary_2030.csv, summary_today.csv, hourly_2030.csv
 break_even.jl       break-even cable price factor -> results/break_even/break_even_cable_scale.csv
 sensitivities.jl    sensitivity runs -> results/sensitivities.csv
 data/processed/     hourly input files and technologies.csv (see data/README.md)
@@ -35,11 +35,12 @@ docs/cost_data.md   cost data and sources
 The hand-in ZIP has the model, `data/processed/` and `results/`. The data preparation (`pipeline/`, `data/raw/`)
 and `docs/` are in the repository: https://github.com/maxmittag/faroe-energy-system-model
 
-`results/summary_<is|gb>_<2030|today>.csv` has one row per case, `summary_2030.csv` and `summary_today.csv` have
-both neighbours. Cases: `base_no_cable`, `<is|gb>_fixed_<MW>` (2030 only) and `is_variable_cap1000` /
-`gb_variable_cap500` (cable size chosen by the model, at most 1000 / 500 MW). Main columns: `cost_MEUR` (extra
-system cost per year), `ntc_MW` (cable size), `new_*_MW`, `import_GWh`. The `check_*` columns should be about 0
-(for Iceland `check_cost_sum_err_EUR` equals minus the Landsnet fee per MWh, which is not in the cost split).
+`results/summary_2030.csv` and `summary_today.csv` have one row per case. Cases: `base_no_cable` (Self-Sufficient,
+no cable), `<is|gb>_fixed_<MW>` (2030 only) and `is_variable_cap1000` / `gb_variable_cap500` (cable size chosen by
+the model, at most 1000 / 500 MW). Main columns: `cost_MEUR` (extra system cost per year), `ntc_MW` (cable size),
+`new_*_MW`, `import_GWh`, the cost split `c_*_MEUR` and the `check_*` columns (cost split minus objective and
+energy balance error should be about 0, no oil, import below the cable size). `hourly_2030.csv` has the hourly
+operation of the three 2030 main cases and the hourly price (dual of the energy balance, EUR/MWh).
 
 ## Data sources
 
