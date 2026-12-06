@@ -2,7 +2,7 @@
 
 Group decision 20.11.2026: the C3S wind capacity factor (0.64) is too high for real Faroese parks
 (Gellingaklettur about 0.45, Húsahagi about 0.40, actual output after curtailment). Rebuild it from
-ERA5 wind speed with a Vestas V117 power curve and ~12 % losses.
+ERA5 wind speed with a Vestas V117 power curve and 10.2 % losses.
 
 Adds ONE column to every data/processed/input_*.csv (steps 2-4 output):
 - ava_wind_pc,t = P(v_t) / P_rated * (1 - LOSS)
@@ -11,9 +11,11 @@ Adds ONE column to every data/processed/input_*.csv (steps 2-4 output):
   P(v) = Vestas V117-3.45 MW power curve: shape of the manufacturer datasheet, rounded to 10-50 kW,
          linear between the points; cut-in 3 m/s, rated 13 m/s, cut-out 25 m/s. Hub height ~100 m,
          so no height correction.
-  LOSS = 12 %: wake + availability + electrical losses together. Own assumption, in line with the
-         renewables.ninja approach (reanalysis wind speed -> power curve -> correction for real output;
-         Staffell & Pfenninger 2016, Energy 114, 1224-1239).
+  LOSS = 10.2 % = 1 - 0.98 x 0.975 x 0.94: availability 98 %, electrical losses up to the grid 2.5 %,
+         wake losses 6 %, the values Vestas uses for a V117-3.45 MW plant (Vestas 2017, Life Cycle
+         Assessment of Electricity Production from an Onshore V117-3.45 MW Wind Plant, p. 14).
+         NREL uses about 17 % for its reference plant (Stehly & Duffy 2021, 2020 Cost of Wind Energy
+         Review, table 7), so wind is on the cheap side here.
 ava_wind (C3S) stays unchanged, so earlier results remain reproducible. Which column the model uses is
 the constant WIND_PROFILE in run.jl (keyword wind_profile of load_inputs).
 """
@@ -29,7 +31,7 @@ OUT = ROOT / "data" / "processed"; CHECKS = OUT / "checks"; CHECKS.mkdir(parents
 V = np.array([0, 2.9, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 25, 25.01, 40])
 P_KW = np.array([0, 0, 20, 120, 290, 540, 880, 1320, 1860, 2450, 2990, 3350, 3450, 3450, 0, 0])
 P_RATED = 3450.0
-LOSS = 0.12
+LOSS = 1 - 0.98 * 0.975 * 0.94   # = 0.102
 LOG = []
 
 

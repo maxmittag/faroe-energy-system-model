@@ -94,7 +94,7 @@ Type: F = fact from a source, G = group choice, A = own assumption.
 | A09 | Existing wind | 61.55 MW (Neshagi 4.65, Húsahagi 11.7, Gellingaklettur 25.2, Flatnahagi 18, Vestmanna 2) | SEV plant list | F |
 | A10 | Availability of existing wind | SEV output / installed capacity, capacity factor 0.27 (includes curtailment) | SEV | G |
 | A11 | Availability of new solar | C3S, cell 62.25 N / 6.75 W, capacity factor 0.083 | C3S | F + A |
-| A12 | Availability of new wind | ERA5 100 m wind speed (62.06 N / 6.85 W) x Vestas V117-3.45 MW power curve x (1 - 12 % losses), capacity factor 0.41 (C3S: 0.64, sensitivity) | ERA5 via Open-Meteo; Vestas datasheet; losses after Staffell & Pfenninger (2016) | G + A |
+| A12 | Availability of new wind | ERA5 100 m wind speed (62.06 N / 6.85 W) x Vestas V117-3.45 MW power curve x (1 - 10.2 % losses: 2 % availability, 2.5 % electrical, 6 % wake), capacity factor 0.42 (C3S: 0.64, sensitivity) | ERA5 via Open-Meteo; Vestas datasheet; losses from Vestas (2017) V117 LCA; NREL reference plant about 17 % (Stehly & Duffy 2021) | G + A |
 | A13 | No existing PV in the main grid; one profile per technology, no site limits for new wind and PV | | SEV | F + A |
 | A14 | Existing hydro | 37.3 MW, one reservoir, 5.85 GWh usable (50 % of 11.7 GWh) | SEV plant list; Ea Energy Analyses (2018) | F |
 | A15 | Hydro inflow | monthly SEV hydro production, flat within the month | SEV | F + A |
@@ -117,7 +117,7 @@ Type: F = fact from a source, G = group choice, A = own assumption.
 - Price-taking neighbour: Elma is a thin market and a 25-100 MW cable is about as large as its whole traded volume.
   The model assumes Iceland always delivers at that price, also in dry years.
 - Wind availability: existing farms use curtailed SEV output (0.27), new wind an uncurtailed power-curve profile
-  (0.41; C3S gives 0.64). The gap between the two drives how much new wind is built.
+  (0.42; C3S gives 0.64). The gap between the two drives how much new wind is built.
 - The cable cost decides the result. The break-even price factor is 1.57 for Iceland and 1.33 for Scotland (we use
   1.2832). CPI is a general index, not a cable cost index, so the cable cost may be too low.
 - The cable is always available. A subsea cable can be out for weeks (average repair about 60 days, ENTSO-E and

@@ -28,7 +28,7 @@ add_row!("base_no_cable", "main case: no cable", solve_model(d, 0.0), d; neighbo
 add_row!("is_variable_cap1000", "main case: Iceland cable, size chosen by the model",
          solve_model(d, 0.0; endo = true, cap = 1000.0), d; neighbour = "Iceland")
 
-# new wind with the Copernicus C3S profile (CF 0.64) instead of the power curve (CF 0.41)
+# new wind with the Copernicus C3S profile (CF 0.64) instead of the power curve (CF 0.42)
 d_c3s = load_inputs("input_2030_iceland.csv"; cable_km = 450.0, wind_profile = "c3s")
 add_row!("c3s_nocable", "new wind with the Copernicus C3S profile (CF 0.64): alone", solve_model(d_c3s, 0.0), d_c3s;
          neighbour = "none")
@@ -77,7 +77,7 @@ for (name, oil_price) in (("outage60_nooil_is", 0.0), ("outage60_oil100_is", 100
     add_row!(name, "foreseen 60-day cable outage, $backup: Iceland", m, d; neighbour = "Iceland")
 end
 
-# the oil plant may produce up to 1 % of the yearly demand in any hour (fuel not in the cost)
+# the oil plant may produce up to 1 % of the yearly demand in any hour (fuel at vc in technologies.csv, 170 EUR/MWh)
 for (name, neighbour, endo) in (("oilcap1_nocable", "none", false), ("oilcap1_is", "Iceland", true))
     m = solve_model(d, 0.0; endo = endo, cap = 1000.0)
     for t in T
@@ -86,7 +86,7 @@ for (name, neighbour, endo) in (("oilcap1_nocable", "none", false), ("oilcap1_is
     @constraint(m, OilLimit, sum(m[:G]["oil", t] for t in T) <= 0.01 * sum(d.demand))
     optimize!(m)
     option = endo ? "Iceland" : "alone"
-    add_row!(name, "oil plant may cover 1 % of demand (fuel not priced): $option", m, d; neighbour = neighbour)
+    add_row!(name, "oil plant may cover 1 % of demand (fuel at 170 EUR/MWh): $option", m, d; neighbour = neighbour)
 end
 
 # demand break-even: demand = today x f (2030 = today x 1.186). The cable gets cheaper than going alone
