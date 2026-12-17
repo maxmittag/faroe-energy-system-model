@@ -1,0 +1,23 @@
+name,description,neighbour,demand_factor,cost_MEUR,ntc_MW,new_wind_MW,new_pv_MW,new_bat_MW,new_bat_MWh,new_phs_MW,import_GWh,curtail_share,oil_GWh,break_even_scale
+base_no_cable,main case: no cable,none,1.186,51.75772924962696,0.0,153.07972775817876,249.36191462612294,27.982290723101542,711.6226094211493,40.0,0.0,0.4473700712318677,0.0,
+is_variable_cap1000,"main case: Iceland cable, size chosen by the model",Iceland,1.186,44.515037065529484,48.69082297430765,8.985401027944555,0.0,-0.0,2.016661225576101,-0.0,289.24441577911705,0.0,0.0,
+phs100_nocable,pumped hydro site limit 100 MW instead of 40: alone,none,1.186,49.39581293010135,0.0,183.76167570232175,93.6654627925745,-0.0,0.0,91.12573143642592,0.0,0.4392314791918304,0.0,
+price_x2.0_is,Icelandic (Elma) price doubled: Iceland,Iceland,1.186,48.842469154217206,44.51037087023973,35.490438177214756,49.36158600811594,-0.0,20.200433485261293,-0.0,157.3597418166141,0.019617958991717734,0.0,
+oilcap1_nocable,oil plant may cover 1 % of demand (fuel at 170 EUR/MWh): alone,none,1.186,29.28764997318225,0.0,101.68733398719586,224.65614540002034,2.124289654123416,67.01042622577037,23.475415345876584,0.0,0.31485360410884006,5.784729936770002,
+oilcap1_is,oil plant may cover 1 % of demand (fuel at 170 EUR/MWh): Iceland,Iceland,1.186,44.32273229848523,44.51390028052562,17.39110630258491,0.0,-0.0,0.0,-0.0,256.7946846194173,0.0,0.21162554627849253,
+demand_1.05_none,demand = today x 1.05: alone,none,1.05,37.192050305415385,0.0,112.59866922652454,165.59255222641764,4.906566665323806,368.00290026911034,40.0,0.0,0.37816413255492365,0.0,
+demand_1.05_Iceland,demand = today x 1.05: Iceland,Iceland,1.05,41.75857186253451,38.66486477741156,6.327273848092767,0.0,-0.0,0.0,-0.0,230.56219301469363,0.0,0.0,
+demand_1.1_none,demand = today x 1.1: alone,none,1.1,42.53994595844452,0.0,125.8532205271319,209.52853967455604,12.157211001812783,474.3247642356608,40.0,0.0,0.40943279959803824,0.0,
+demand_1.1_Iceland,demand = today x 1.1: Iceland,Iceland,1.1,42.76326963037856,42.546680203457754,6.313020620263158,0.0,-0.0,0.0,-0.0,255.90096820185832,0.0,0.0,
+demand_breakeven,demand factor (on today) at which the Iceland cable and going alone cost the same,Iceland,1.1025709589781278,,,,,,,,,,,
+breakeven_Iceland_1.0,"break-even cable price factor, demand = today x 1.0: Iceland",Iceland,1.0,31.854100486792504,36.04500031639539,,,,,,,,,0.942710943349699
+breakeven_Iceland_1.05,"break-even cable price factor, demand = today x 1.05: Iceland",Iceland,1.05,37.192050305415385,38.66628082475242,,,,,,,,,1.1102135822812802
+breakeven_Iceland_1.1,"break-even cable price factor, demand = today x 1.1: Iceland",Iceland,1.1,42.53994595844452,42.546821964747785,,,,,,,,,1.2748065987077588
+breakeven_Iceland_1.15,"break-even cable price factor, demand = today x 1.15: Iceland",Iceland,1.15,47.89482923215936,45.35287429422712,,,,,,,,,1.437387640576098
+breakeven_Iceland_1.186,"break-even cable price factor, demand = today x 1.186: Iceland",Iceland,1.186,51.75772924962696,48.01401295336788,,,,,,,,,1.553618464064852
+breakeven_Iceland_1.25,"break-even cable price factor, demand = today x 1.25: Iceland",Iceland,1.25,58.6362983978632,51.11446746976123,,,,,,,,,1.7584506106485298
+breakeven_Iceland_1.35,"break-even cable price factor, demand = today x 1.35: Iceland",Iceland,1.35,69.39779780201457,55.84150824384663,,,,,,,,,2.0743210792361237
+breakeven_Scotland_1.0,"break-even cable price factor, demand = today x 1.0: Scotland",Scotland,1.0,31.854100486792507,32.709125146962776,,,,,,,,,0.7393199001538626
+breakeven_Scotland_1.1,"break-even cable price factor, demand = today x 1.1: Scotland",Scotland,1.1,42.53994595844452,37.086650187939405,,,,,,,,,1.0538760090608106
+breakeven_Scotland_1.186,"break-even cable price factor, demand = today x 1.186: Scotland",Scotland,1.186,51.75772924962696,41.812469547142115,,,,,,,,,1.3190167111439037
+breakeven_Scotland_1.35,"break-even cable price factor, demand = today x 1.35: Scotland",Scotland,1.35,69.39779780201455,49.66270277298644,,,,,,,,,1.8134428450384736
